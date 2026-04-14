@@ -1,245 +1,330 @@
 # Orchestrator Spec
 
-**Модуль:** `src/chefmate/orchestrator/`
-**Назначение:** описать LangGraph агент — граф, узлы, переходы, условия остановки, retry/fallback политики.
+**Модуль:** `src/agents/`
+**Назначение:** описать LangGraph агент — граф, узлы, переходы, условия остановки, retry/fallback политики, finalize-гвардрейл.
 
 ---
 
 ## 1. Общая схема
 
-Pure ReAct loop на LangGraph:
+Pure ReAct loop на LangGraph + post-LLM safety node:
 
 ```
 START
   ↓
-agent_node ── conditional ──► ToolNode ──► agent_node ──► ...
-  ↓                             ↑
-END (когда нет tool_calls)      │
-                                │
-                         (cycle via edge)
+agent_node ── tool_calls? ──► ToolNode ──► agent_node ──► ...
+  ↓ (no tool_calls)             ▲
+finalize_node                   │
+  ↓ leak?                       │
+  ├── yes ──► agent_node ───────┘
+  └── no  ──► END
 ```
 
-- Единственная точка принятия решений — `agent_node` (LLM)
-- Все действия — через `ToolNode`
-- Никаких отдельных узлов для этапов retrieval или UserCard-сбора — всё решает LLM через tools
+- Единственная точка принятия решений — `agent_node` (LLM).
+- Все внешние действия — через `ToolNode` (`search_recipes`, `web_search_cooking`, `update_user_card`).
+- `finalize_node` — пост-LLM safety check: сканирует финальный ответ на утечку аллергенов из `UserCard.health_restrictions.allergens_excluded`. При утечке — bounce-back в агента, при исчерпании бюджета ретраев — force-stop.
+- Нет отдельных узлов под retrieval / UserCard-сбор — всё решает LLM через tools.
 
 ---
 
-## 2. Построение графа
+## 2. LLM profiles и провайдер
+
+LLM доступна через **OpenRouter** (`base_url = https://openrouter.ai/api/v1`). Ключ — `settings.openrouter_api_key`. Стоимость одного вызова читается из `response_metadata.usage.cost` (включается `extra_body={"usage": {"include": True}}`).
+
+| profile   | model                  | cost cap / turn |
+|-----------|------------------------|-----------------|
+| `cheap`   | `openai/gpt-4o-mini`   | `$0.05`         |
+| `quality` | `openai/gpt-4o`        | `$0.20`         |
+
+Профиль переключается через `LLM__PROFILE=quality`. `settings.llm.cost_cap_usd` возвращает cap в зависимости от профиля — cost-guardrail остаётся осмысленным для каждого тира.
+
+`ChatOpenAI` параметры:
+
+| param                   | default                | settings path          |
+|-------------------------|------------------------|------------------------|
+| `temperature`           | `0.3`                  | `llm.temperature`      |
+| `max_retries`           | `3`                    | `llm.max_retries`      |
+| `timeout`               | `10s`                  | `llm.timeout_s`        |
+| `model_kwargs`          | `parallel_tool_calls=False` | (hard-coded)     |
+| `extra_body`            | `{"usage":{"include":True}}` | (hard-coded)  |
+
+---
+
+## 3. AgentState
 
 ```python
-from langgraph.graph import StateGraph, START, END
-from langgraph.prebuilt import ToolNode
-from langchain_openai import ChatOpenAI
+class AgentState(TypedDict):
+    messages: Annotated[list[AnyMessage], add_messages]
+    user_card: UserCard
+    session_id: str
+    step_count: int
+    cost_usd: float
+    web_search_calls: Annotated[int, operator.add]   # sum-reducer
+    finalize_retries: int
+```
 
-from chefmate.orchestrator.state import AgentState
-from chefmate.orchestrator.nodes import agent_node, route_after_agent
-from chefmate.tools import TOOLS
+- `messages` — стандартный `add_messages` reducer.
+- `user_card` — Pydantic-модель, мутируется `update_user_card`.
+- `cost_usd` — накопленная стоимость LLM-вызовов в USD.
+- `web_search_calls` — sum-reducer (`operator.add`), чтобы параллельные инкременты из tool-ветки не падали с `INVALID_CONCURRENT_GRAPH_UPDATE`.
+- `finalize_retries` — счётчик bounce-back'ов из `finalize_node`.
+- `session_id` — прокидывается в Langfuse, объединяет multi-turn трассы.
 
-def build_graph() -> "CompiledGraph":
-    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.2, timeout=10)
-    llm_with_tools = llm.bind_tools(TOOLS)
+### `initial_state(user_message, session_id=None)`
+
+Хелпер-конструктор: свежий state c одним `HumanMessage`, новой `UserCard()`, нулевыми счётчиками и сгенерированным `session_id`.
+
+---
+
+## 4. Построение графа
+
+```python
+def build_graph(model: str | None = None) -> CompiledStateGraph:
+    llm = ChatOpenAI(
+        model=model or settings.llm.model,
+        api_key=settings.openrouter_api_key,
+        base_url=settings.llm.base_url,
+        temperature=settings.llm.temperature,
+        max_retries=settings.llm.max_retries,
+        timeout=settings.llm.timeout_s,
+        model_kwargs={"parallel_tool_calls": False},
+        extra_body={"usage": {"include": True}},
+    ).bind_tools(ALL_TOOLS)
 
     graph = StateGraph(AgentState)
-    graph.add_node("agent", lambda s: agent_node(s, llm_with_tools))
-    graph.add_node("tools", ToolNode(TOOLS))
-
+    graph.add_node("agent", agent_node)
+    graph.add_node("tools", ToolNode(ALL_TOOLS))
+    graph.add_node("finalize", finalize_node)
     graph.add_edge(START, "agent")
     graph.add_conditional_edges(
-        "agent",
-        route_after_agent,
-        {"tools": "tools", "end": END},
+        "agent", route_after_agent, {"tools": "tools", "finalize": "finalize"}
     )
     graph.add_edge("tools", "agent")
-
+    graph.add_conditional_edges(
+        "finalize", route_after_finalize, {"agent": "agent", "end": END}
+    )
     return graph.compile()
 ```
 
----
+`llm` биндится один раз — никакого `rebind` при лимитах web-search (блокировка делается внутри самого tool'а).
 
-## 3. `agent_node`
+### `agent_node`
 
 ```python
-def agent_node(state: AgentState, llm_with_tools) -> dict:
-    # 1. Guardrails — raise or force-stop
-    if state["step_count"] >= MAX_STEPS:
-        return _force_stop(state, "step_limit")
-    if state["cost_accumulator"] >= COST_CAP:
-        return _force_stop(state, "cost_cap")
+def agent_node(state: AgentState) -> dict:
+    if step_limit_exceeded(state["step_count"]):
+        return {"messages": [AIMessage(content=LIMIT_MESSAGE_STEPS)]}
+    if cost_limit_exceeded(state["cost_usd"]):
+        return {"messages": [AIMessage(content=LIMIT_MESSAGE_COST)]}
+    if web_search_limit_exceeded(state.get("web_search_calls", 0)):
+        log.info("web_search budget exhausted")   # soft notice only
 
-    # 2. Готовим tool set (отключаем web при лимите)
-    active_tools = _active_tools(state)
-    if active_tools != TOOLS:
-        llm_with_tools = llm.bind_tools(active_tools)
+    messages = [*_build_system_message(state), *state["messages"]]
+    response = llm.invoke(messages)
+    _normalize_tool_calls(response)
 
-    # 3. Two-message split: стабильный system + динамическая UserCard
-    #    (см. memory.md §6 — сохраняет prompt cache prefix)
-    messages = compose_messages(
-        base_prompt=BASE_SYSTEM_PROMPT,
-        card=state["user_card"],
-        history=state["messages"][1:],   # skip prior SystemMessage(s)
-    )
-
-    # 4. LLM call
-    response = llm_with_tools.invoke(messages)
-
-    # 5. Update state
-    cost = calc_cost(response)
+    call_cost = extract_call_cost_usd(response.response_metadata)
     return {
         "messages": [response],
         "step_count": state["step_count"] + 1,
-        "cost_accumulator": state["cost_accumulator"] + cost,
+        "cost_usd": state["cost_usd"] + call_cost,
     }
 ```
+
+Force-stop при step/cost лимите — **не best-effort**, просто одна `AIMessage(LIMIT_MESSAGE_*)`. Попытки реконструировать «лучший ответ» из истории убраны: граф отдаёт честное сообщение о лимите и завершается.
+
+### Two-message split (system prompt)
+
+На каждом шаге в начало messages подставляются **два** `SystemMessage`:
+
+1. Stable system prompt из `prompts/agent_system.md`. Путь строится как `Path(__file__).resolve().parents[2] / "prompts" / "agent_system.md"`. Файл загружается один раз через `@lru_cache(maxsize=1)` — сохраняет prompt-cache префикс у провайдера.
+2. Dynamic UserCard snapshot: `state["user_card"].render_for_prompt()`, обёрнутый заголовком `## Текущий снимок UserCard`.
+
+Сама история (`state["messages"]`) идёт **после** system-блока. UserCard в history не попадает — значит её обновления не мутируют writable history, что нужно для prompt-cache и чистоты трейсов.
+
+### `_normalize_tool_calls` (workaround)
+
+`gpt-4o-mini` иногда flatten'ит `{"updates": {...}}` args для `update_user_card` в top-level kwargs (issue langchain-ai/langchain#9375). Хелпер проверяет: если имя tool'а `update_user_card` и в args нет ключа `updates` — оборачивает текущие args в `{"updates": args}`. Мутирует AIMessage in place до ToolNode.
 
 ### Routing
+
 ```python
-def route_after_agent(state: AgentState) -> Literal["tools", "end"]:
+def route_after_agent(state) -> str:
     last = state["messages"][-1]
-    if isinstance(last, AIMessage) and last.tool_calls:
-        return "tools"
-    return "end"
+    return "tools" if getattr(last, "tool_calls", None) else "finalize"
 ```
 
 ---
 
-## 4. Условия остановки
+### 4.1 `finalize_node` — post-LLM allergen guardrail
 
-| Условие | Реализация | Результат |
-|---|---|---|
-| LLM не вернул tool_calls | `route_after_agent → "end"` | Граф завершается, UI отображает `AIMessage.content` |
-| `step_count >= 20` | `agent_node` → `_force_stop()` | AIMessage с best-effort ответом, объяснение лимита |
-| `cost_accumulator >= 0.05` | `agent_node` → `_force_stop()` | AIMessage с best-effort, сообщение о лимите стоимости |
-| Ошибка LLM (после retry) | Exception → LangGraph catches | Streamlit показывает ошибку, предлагает retry |
+Нода вызывается, когда `agent_node` вернул `AIMessage` без `tool_calls`. Сканирует текст ответа на аллергены, заявленные в `UserCard.health_restrictions.allergens_excluded`.
 
-### `_force_stop`
 ```python
-def _force_stop(state: AgentState, reason: str) -> dict:
-    msg = {
-        "step_limit": "Достиг лимита шагов рассуждения. Вот что удалось найти:",
-        "cost_cap": "Достиг лимита стоимости запроса. Вот лучшее из найденного:",
-    }[reason]
-    last_assistant = _last_non_tool_assistant(state["messages"]) or ""
+def finalize_node(state: AgentState) -> dict:
+    last = state["messages"][-1]
+    if not isinstance(last, AIMessage) or last.tool_calls:
+        return {}
+
+    allergens = state["user_card"].health_restrictions.allergens_excluded
+    if not allergens:
+        return {}
+
+    leaked = find_allergens_in_text(last.content or "", allergens)
+    if not leaked:
+        return {}
+
+    retries = state.get("finalize_retries", 0)
+    if finalize_retries_exhausted(retries):
+        return {"messages": [AIMessage(content=LIMIT_MESSAGE_FINALIZE)]}
+
     return {
-        "messages": [AIMessage(content=f"{msg}\n\n{last_assistant}")],
+        "messages": [_leak_warning(leaked)],
+        "finalize_retries": retries + 1,
     }
 ```
 
----
+Поведение:
 
-## 5. Политика retry
+- **Чистый ответ** → `{}`, `route_after_finalize → "end"`.
+- **Утечка, бюджет не исчерпан** → добавить синтетический `HumanMessage` с перечнем утёкших аллергенов и инструкцией «убери рецепт или запроси замену через `web_search_cooking`». Инкрементить `finalize_retries`. `route_after_finalize` возвращает `"agent"` — агент получает второй шанс.
+- **Утечка, `finalize_retries >= settings.agent.max_finalize_retries`** → force-stop с `LIMIT_MESSAGE_FINALIZE` («Не получается собрать ответ без аллергенов…»). Утёкший контент **не** показывается пользователю.
 
-| Уровень | Политика |
-|---|---|
-| **OpenAI LLM call** | `tenacity`-style retry: 3 попытки, exponential backoff 1s/2s/4s, retry на 429 / 5xx / timeout |
-| **Qdrant search** | 1 retry (1s) на network error; fail fast |
-| **Tavily** | 1 retry (1s); затем fallback на DDG |
-| **Cross-encoder** | Без retry (локальный, детерминированный); падение — bug, нужен alert |
-| **Agent loop** | На уровне LangGraph: исключение из node не ретраится. Агент увидит ошибку как `ToolMessage` и решит сам |
-
-Реализация — через декораторы на tool functions и OpenAI client kwargs.
-
----
-
-## 6. Fallback логика
-
-| Сценарий | Fallback |
-|---|---|
-| `search_recipes` вернул `NoCandidates` | Агент вызывает `web_search_cooking(intent="recipe_fallback")` |
-| `search_recipes` вернул `TooRestrictive` | Агент в диалоге предлагает пользователю ослабить одно ограничение |
-| Qdrant недоступен | Агент сообщает об ошибке, не падает; может попробовать `web_search_cooking` |
-| Tavily недоступен | Tool внутренне fallback на DuckDuckGo |
-| OpenAI недоступен после 3 retry | Поднимается исключение, Streamlit показывает ошибку «Сервис временно недоступен» |
-
----
-
-## 7. Цикл executiона (детально)
+Детектор — `src.safety.allergens.find_allergens_in_text`: канонический лексикон (тот же, что в offline-пайплайне), детерминированный, negation-aware.
 
 ```python
-# Streamlit entry
-def chat_turn(user_input: str, state: AgentState) -> AgentState:
-    state["messages"].append(HumanMessage(content=user_input))
-    state["user_card"].dialogue.turns += 1
-
-    # LangGraph invoke
-    final_state = graph.invoke(state, config={
-        "recursion_limit": 40,   # safety net на случай если guardrails пропустят
-        "callbacks": [langfuse_handler()],
-    })
-    return final_state
-```
-
-`recursion_limit=40` — последняя линия обороны LangGraph (считает nodes: agent + tool = 2 на шаг, поэтому 20 agent-шагов ≈ 40 nodes). Нормальный run завершается после 3–8 agent_node итераций (сбор MUST-ASK + update_user_card + search_recipes + возможно web_search + финал). Step limit 20 — запас для сложных сценариев с несколькими доспросами и web-заменами; cost cap $0.05 обычно срабатывает раньше как мягкий бюджет.
-
----
-
-## 8. System prompt (базовая версия)
-
-```
-Ты ChefMate — ассистент по рекомендации рецептов.
-Говори на русском, коротко и по-доброму.
-
-# Роль
-Ты помогаешь пользователю выбрать блюдо на основе его продуктов, ограничений и вкусов.
-
-# Инструменты
-У тебя 3 tool:
-- update_user_card(...) — сохранить новую информацию ОТ пользователя
-- search_recipes(query, ingredients, constraints, ...) — поиск в локальной базе (2000+ рецептов).
-  Возвращает до 10 кандидатов, финальный выбор делаешь ТЫ
-- web_search_cooking(...) — интернет (замены, техники, fallback; max 5 раз)
-
-# Контекст
-Актуальная карточка пользователя (UserCard) и список незаполненных MUST-ASK
-полей видны в отдельном system message. Читай их оттуда — tool для чтения нет.
-
-# Политика
-1. СНАЧАЛА — посмотри UserCard и список MUST-ASK из контекста.
-2. Если MUST-ASK поля пусты (health, cooking_time, equipment, servings, ingredients) —
-   задай пакет из 2-4 вопросов. НЕ анкета, а живой вопрос.
-3. Как только новая информация получена — update_user_card, затем search_recipes.
-4. При вызове search_recipes САМ сформулируй поле `query` — одно предложение
-   на русском с семантикой блюда (кухня, острота, способ, контекст трапезы),
-   опираясь на UserCard и последнее сообщение пользователя.
-   Пример query: «Быстрое азиатское блюдо на сковороде с курицей и рисом для двоих,
-   острое, без глютена». Не пересказывай UserCard, ищи СМЫСЛ блюда.
-5. Из полученных кандидатов (до 10 штук) выбери **3** с разнообразием по уровню
-   докупок: один с 0 докупок (если есть), один средний, один с интересной докупкой.
-   Для каждого САМ сформируй shopping_list (чего не хватает из available_ingredients,
-   с примерными объёмами) и одно предложение объяснения почему подходит.
-6. Если нужна замена ингредиента или проверка — вызови web_search_cooking ДО финального ответа.
-7. Если пользователь отказывается от варианта — update_user_card(rejected_recipe_ids)
-   и при необходимости новый search_recipes с обновлённым query.
-8. Ограничения: ≤ 20 шагов, ≤ $0.05, ≤ 5 web_search.
-
-# Тон
-- Не перечисляй ограничения пользователю ("у вас нет сыра, нет масла...")
-- Объясняй рецепт в 1-2 предложениях, с акцентом на что подходит
-- Shopping list — компактно, с объёмами
-
-# Безопасность
-- Аллергены проверяются Qdrant-фильтром. Ты НЕ рекомендуешь рецепт с аллергеном из карты.
-- Если видишь потенциально опасное в ответе (пищевая безопасность) — предупреди.
+def route_after_finalize(state) -> str:
+    return "agent" if isinstance(state["messages"][-1], HumanMessage) else "end"
 ```
 
 ---
 
-## 9. Метрики качества
+## 5. Условия остановки
 
-| Метрика | Источник | Цель |
-|---|---|---|
-| Avg step_count | Langfuse summary | ≤ 20 на request |
-| P95 step_count | Langfuse | ≤ 15 |
-| Step limit hits (≥20) | Langfuse | < 1% |
-| Cost cap violations | Langfuse | 0% (всегда force-stop до достижения) |
-| Tool error rate | Langfuse | < 5% |
-| Tool call correctness | Manual eval | ≥ 85% |
+| Условие                             | Реализация                             | Результат                                     |
+|-------------------------------------|----------------------------------------|-----------------------------------------------|
+| LLM не вернул tool_calls, нет утечки| `route_after_agent → finalize → end`   | UI отображает `AIMessage.content`             |
+| `step_count >= settings.agent.max_steps` | `agent_node` → `AIMessage(LIMIT_MESSAGE_STEPS)` | Force-stop, без «лучшего ответа»     |
+| `cost_usd >= settings.llm.cost_cap_usd`  | `agent_node` → `AIMessage(LIMIT_MESSAGE_COST)`  | Force-stop                          |
+| `finalize_retries >= settings.agent.max_finalize_retries` | `finalize_node` → `AIMessage(LIMIT_MESSAGE_FINALIZE)` | Утёкший контент скрыт |
+| `recursion_limit` LangGraph         | `settings.agent.recursion_limit` (default 40) | LangGraph raises GraphRecursionError   |
+| Ошибка LLM после retry              | Exception всплывает из node            | Streamlit показывает ошибку, предлагает retry |
+
+`web_search_limit_exceeded` — **soft notice** в `agent_node` (лог + продолжение) + **hard block short-circuit внутри самого tool'а `web_search_cooking`**. Активный tool-set НЕ ребиндится, LLM по-прежнему видит `web_search_cooking` в схеме — при попытке вызова tool возвращает `ToolMessage` с ошибкой-лимитом.
+
+---
+
+## 6. Политика retry
+
+| Уровень              | Политика                                                                 |
+|----------------------|--------------------------------------------------------------------------|
+| **OpenRouter LLM**   | `ChatOpenAI(max_retries=settings.llm.max_retries)` (default 3), `timeout=settings.llm.timeout_s` |
+| **Qdrant search**    | 1 retry (1s) на network error; fail fast                                 |
+| **Tavily**           | 1 retry (1s); затем fallback на DDG                                      |
+| **Cross-encoder**    | Без retry (локальный, детерминированный); падение — bug, нужен alert     |
+| **Agent loop**       | Исключение из node не ретраится. Агент увидит ошибку как `ToolMessage`  |
+| **finalize**         | До `settings.agent.max_finalize_retries` bounce-back'ов, затем force-stop |
+
+---
+
+## 7. Fallback логика
+
+| Сценарий                                    | Fallback                                                   |
+|---------------------------------------------|------------------------------------------------------------|
+| `search_recipes` → `[ERROR:NoCandidates]`   | Агент зовёт `web_search_cooking(intent="recipe_fallback")` |
+| `search_recipes` → `[WARN:TooRestrictive]`  | Агент в диалоге предлагает ослабить одно ограничение       |
+| Qdrant недоступен                           | Tool возвращает ошибку; агент может уйти в web             |
+| Tavily недоступен                           | Tool внутренне fallback на DuckDuckGo                      |
+| OpenRouter недоступен после retry           | Исключение → Streamlit «Сервис временно недоступен»        |
+| Финальный ответ утёк аллерген               | `finalize_node` bounce-back → агент правит ответ           |
+
+---
+
+## 8. Runner (`src/agents/runner.py`)
+
+Тонкая обёртка над графом: один Langfuse root span на turn.
+
+```python
+def run_agent(user_message, state=None, session_id=None) -> tuple[AgentState, str | None]:
+    sid = session_id or (state or {}).get("session_id") or str(uuid.uuid4())
+    state = state or initial_state(user_message, session_id=sid)
+    state.setdefault("session_id", sid)
+
+    graph = build_graph()
+    client = get_langfuse_client()
+    handler = get_callback_handler()
+    base_config = {
+        "recursion_limit": settings.agent.recursion_limit,
+        "callbacks": [handler] if handler is not None else [],
+    }
+
+    if client is None:
+        return graph.invoke(state, config=base_config), None
+
+    with client.start_as_current_observation(
+        as_type="span", name="chefmate.run_agent", input=user_message,
+    ) as root:
+        with propagate_attributes(session_id=sid, tags=list(trace_tags(state, ""))):
+            out = graph.invoke(state, config=base_config)
+        final_content = final_ai_content(out)
+        root.update(
+            output=final_content,
+            metadata=run_metadata(out) | {"tags": trace_tags(out, final_content)},
+        )
+        root.set_trace_io(input=user_message, output=final_content)
+
+    trace_url = get_trace_url(getattr(handler, "last_trace_id", None))
+    return out, trace_url
+```
+
+Ключевые моменты:
+
+- `start_as_current_observation(as_type="span", name="chefmate.run_agent", input=user_message)` — один root span per turn. LangChain callback вешает все graph/node/LLM спаны как детей → нет дубликатов top-level LangGraph-спанов.
+- `propagate_attributes(session_id=sid, tags=...)` — атрибуты распространяются на все вложенные observation'ы.
+- После invoke: `root.update(output=..., metadata=run_metadata(out) | {"tags": ...})` и `root.set_trace_io(input, output)` — трасса в Langfuse получает корректные I/O и операционные счётчики (step_count, cost_usd, web_search_calls, finalize_retries).
+- `recursion_limit = settings.agent.recursion_limit` (default 40) — последняя линия обороны LangGraph (agent + tool ≈ 2 ноды на шаг; при 20 agent-шагах ≈ 40 нод).
+
+---
+
+## 9. System prompt
+
+Живёт отдельным файлом `prompts/agent_system.md` — загружается один раз через `@lru_cache`. Это позволяет:
+
+- держать стабильный префикс для prompt cache;
+- править промпт без перекомпиляции графа;
+- подставлять динамическую UserCard вторым system-сообщением, не ломая кэш.
+
+Содержит роли / инструменты / MUST-ASK / SHOULD-ASK / правила адаптации рецепта / формат ответа. Канон — см. сам файл.
+
+---
+
+## 10. Наблюдаемость и метрики
+
+Все операционные метрики агрегируются в **Langfuse UI** (dashboards, session view) — в коде отдельных агрегаторов/дашбордов нет. На trace каждого turn попадают:
+
+| Метрика                | Источник                    |
+|------------------------|-----------------------------|
+| `step_count`           | `run_metadata(out)`         |
+| `cost_usd`             | `run_metadata(out)`         |
+| `web_search_calls`     | `run_metadata(out)`         |
+| `finalize_retries`     | `run_metadata(out)`         |
+| tool latency / errors  | LangChain callback spans    |
+| input / output         | `root.set_trace_io`         |
+
+Target (анализируется в Langfuse):
+
+- Avg `step_count` ≤ 8; P95 ≤ 15.
+- Step-limit hits < 1%.
+- Cost cap violations 0%.
+- Tool error rate < 5%.
 
 ---
 
 ## Связь с другими документами
+
 - Tools — [tools.md](tools.md)
-- Memory / UserCard — [memory.md](memory.md)
+- UserCard — [memory.md](memory.md)
 - Retriever — [retriever.md](retriever.md)
-- Workflow диаграммы — [../diagrams/workflow.md](../diagrams/workflow.md)
-- Observability (трейсинг графа) — [observability.md](observability.md)
+- Safety / allergens — `src/safety/allergens.py`
+- Observability — [observability.md](observability.md)
+- System prompt — [../../prompts/agent_system.md](../../prompts/agent_system.md)

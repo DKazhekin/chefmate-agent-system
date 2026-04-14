@@ -1,0 +1,60 @@
+[project]
+name = "chefmate"
+version = "0.1.0"
+description = "Culinary advisor agent system (ITMO AI Talent Hub)"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27",
+    "beautifulsoup4>=4.12",
+    "lxml>=5.0",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+    "orjson>=3.10",
+    "tenacity>=9.0",
+    "datasketch>=1.6",
+    "numpy>=1.26",
+    "torch>=2.2",
+    "sentence-transformers>=3.0",
+    "litellm>=1.50",
+    "python-dotenv>=1.0",
+    "pydantic-settings>=2.5",
+    "qdrant-client>=1.12",
+    "langgraph>=0.2.50",
+    "langchain>=0.3",
+    "langchain-core>=0.3",
+    "langchain-openai>=0.2",
+    "ddgs>=9.0",
+    "langfuse>=4.2.0",
+    "streamlit>=1.56.0",
+]
+
+[dependency-groups]
+dev = [
+    "black>=24.0",
+    "ruff>=0.6",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "jupyter>=1.0",
+    "ipykernel>=6.29",
+]
+
+[tool.black]
+line-length = 88
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PL"]
+ignore = ["PLR0913"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.uv]
+package = false

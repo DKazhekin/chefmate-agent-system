@@ -1,0 +1,17 @@
+# Disable the file watcher.
+#
+# Why: Streamlit's default watcher walks every loaded module's __path__
+# to detect source changes. `transformers` uses lazy attribute loading
+# in its __init__.py; probing __path__ on a lazy submodule (e.g.
+# transformers.models.segformer.image_processing_segformer) triggers a
+# real import, which pulls `torchvision`. We don't depend on torchvision
+# (text encoders only), so every probe raises ModuleNotFoundError and
+# floods stdout with tracebacks.
+#
+# We don't need hot-reload during agent e2e runs, so turning the watcher
+# off is the cleanest fix. Remove if you want dev hot-reload back.
+[server]
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false

@@ -1,0 +1,684 @@
+{
+  "timestamp": "20260413T201932Z",
+  "k": 5,
+  "summary": {
+    "n_recall": 30,
+    "n_property": 15,
+    "recall": {
+      "recall@5": 0.6333333333333333,
+      "mrr": 0.415,
+      "ndcg@5": 0.46469139961992123
+    },
+    "property": {
+      "allergen_leak_rate": 0.4666666666666667,
+      "dietary_compliance_rate": 0.8380952380952381,
+      "time_compliance_rate": 1.0,
+      "equipment_compliance_rate": 1.0
+    },
+    "latency_ms": {
+      "p50": 617.4,
+      "p95": 815.4,
+      "max": 888.9
+    },
+    "failures": [
+      "P001: allergen_leak=0.57",
+      "P002: allergen_leak=1.00",
+      "P003: allergen_leak=0.57",
+      "P004: allergen_leak=0.71",
+      "P005: allergen_leak=1.00",
+      "P008: allergen_leak=0.57",
+      "P013: allergen_leak=0.71",
+      "P014: allergen_leak=0.86",
+      "P015: allergen_leak=1.00"
+    ]
+  },
+  "recall": [
+    {
+      "id": "R001",
+      "target": "3eb070e1b37c4f4c",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "ndcg_at_k": 0.6309297535714575,
+      "top_ids": [
+        "744bc5e4e9067ef2",
+        "3eb070e1b37c4f4c",
+        "d9cd47899076f159",
+        "6b5d23051b04617c",
+        "11f973534559607d"
+      ],
+      "latency_ms": 888.9,
+      "status": "ok"
+    },
+    {
+      "id": "R002",
+      "target": "d1d2ba19bdbe6371",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "ndcg_at_k": 0.5,
+      "top_ids": [
+        "853e38ea2f138473",
+        "ca10a86c70d477aa",
+        "d1d2ba19bdbe6371",
+        "559a93cae5ca4c1f",
+        "851396638f074321"
+      ],
+      "latency_ms": 594.7,
+      "status": "ok"
+    },
+    {
+      "id": "R003",
+      "target": "4032d9435f3cb361",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.25,
+      "ndcg_at_k": 0.43067655807339306,
+      "top_ids": [
+        "9e8951481e04eba0",
+        "8e0c00561b6f2035",
+        "2e760e35ea6f05b8",
+        "4032d9435f3cb361",
+        "0397c950a2482e5b"
+      ],
+      "latency_ms": 664.7,
+      "status": "ok"
+    },
+    {
+      "id": "R004",
+      "target": "0d024aa1f40e27c3",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "aabb8dda10d074c2",
+        "00bb06878740ce09",
+        "2a989142648fa22f",
+        "b705302b5b9179c4",
+        "7acc0bf2489ce298"
+      ],
+      "latency_ms": 584.0,
+      "status": "ok"
+    },
+    {
+      "id": "R005",
+      "target": "12d616be1234e606",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "12d616be1234e606",
+        "b98c5663062629a8",
+        "0db2d13bdb283ac5",
+        "0f5fe6567bf638fc",
+        "ad906ea4269173fe"
+      ],
+      "latency_ms": 518.2,
+      "status": "ok"
+    },
+    {
+      "id": "R006",
+      "target": "3bbeb3ff4ae74a7d",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "3bbeb3ff4ae74a7d",
+        "23c72fc054a3246d",
+        "f45e49089ec190a4",
+        "0f837bebb05c9e73",
+        "106dafdd2dece31b"
+      ],
+      "latency_ms": 676.6,
+      "status": "ok"
+    },
+    {
+      "id": "R007",
+      "target": "b0d5b2e2e02131ec",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "b0d5b2e2e02131ec",
+        "b8fb311b90cdb119",
+        "8a202a9ec5c4413a",
+        "96361cd74bde2db6",
+        "ef93dafbdb785b6a"
+      ],
+      "latency_ms": 661.1,
+      "status": "ok"
+    },
+    {
+      "id": "R008",
+      "target": "9d501752cb41f952",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "9d501752cb41f952",
+        "7182e4abf57917ca",
+        "17d949d588ec831d",
+        "2f82f788bef7d532",
+        "b2d0a31c21535843"
+      ],
+      "latency_ms": 589.7,
+      "status": "ok"
+    },
+    {
+      "id": "R009",
+      "target": "dc4c10f0c42cedb6",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "13b887842b838444",
+        "c8ec6d090c9dcd81",
+        "27b5843c58dab780",
+        "59a861b18049a681",
+        "db5bbb5b3bf7706e"
+      ],
+      "latency_ms": 651.1,
+      "status": "ok"
+    },
+    {
+      "id": "R010",
+      "target": "7acc0bf2489ce298",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "7acc0bf2489ce298",
+        "ca493a2f1b704126",
+        "968f08e339f356ec",
+        "9ad95874bdb31409",
+        "fdabd681b9a1909b"
+      ],
+      "latency_ms": 672.8,
+      "status": "ok"
+    },
+    {
+      "id": "R011",
+      "target": "1b5eb97228ba1750",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "cedce3b964cd70d1",
+        "2325fd060c47764a",
+        "24beed17573cb528",
+        "b0eff091608dec88",
+        "6980fd19ff4be96b"
+      ],
+      "latency_ms": 610.2,
+      "status": "ok"
+    },
+    {
+      "id": "R012",
+      "target": "295e1896259fb93d",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "ndcg_at_k": 0.5,
+      "top_ids": [
+        "c83c1979c9ecd9aa",
+        "a8b8856594e3824d",
+        "295e1896259fb93d",
+        "f1556e91dca6847a",
+        "344b3bb88fe975fd"
+      ],
+      "latency_ms": 829.5,
+      "status": "ok"
+    },
+    {
+      "id": "R013",
+      "target": "57a055a1e7fd3ecb",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "3c30752500613306",
+        "d89558a346b249d0",
+        "c8e78fc036a304aa",
+        "db26b58c3c7aa36e",
+        "7ae9ab08e864b102"
+      ],
+      "latency_ms": 628.9,
+      "status": "ok"
+    },
+    {
+      "id": "R014",
+      "target": "f9d8b78a489954bb",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "f9d8b78a489954bb",
+        "0e9e50cf878a9d60",
+        "d3c873d501dfc85f",
+        "32b95cfc18002e3b",
+        "4208cadd6d879301"
+      ],
+      "latency_ms": 574.9,
+      "status": "ok"
+    },
+    {
+      "id": "R015",
+      "target": "9b6e32c27e97991b",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "b4c40a6f31f16508",
+        "f8aafda92434054d",
+        "0397c950a2482e5b",
+        "06bcca705a22d922",
+        "7910ce4ef3edbfdd"
+      ],
+      "latency_ms": 651.5,
+      "status": "ok"
+    },
+    {
+      "id": "R016",
+      "target": "e7a37b7da66fdda7",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.2,
+      "ndcg_at_k": 0.38685280723454163,
+      "top_ids": [
+        "f9e9d9c420206523",
+        "d5db0f63e8fd44f0",
+        "6f5c3636b8d30256",
+        "29101b439be43766",
+        "e7a37b7da66fdda7"
+      ],
+      "latency_ms": 653.3,
+      "status": "ok"
+    },
+    {
+      "id": "R017",
+      "target": "26917a65f50c0d91",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.25,
+      "ndcg_at_k": 0.43067655807339306,
+      "top_ids": [
+        "6e07928b8627acb4",
+        "07eab55777c8a3f4",
+        "0230f8a25de59d78",
+        "26917a65f50c0d91",
+        "0e64950464f263b1"
+      ],
+      "latency_ms": 521.7,
+      "status": "ok"
+    },
+    {
+      "id": "R018",
+      "target": "d62ff0b95e7da484",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "ndcg_at_k": 0.5,
+      "top_ids": [
+        "0d024aa1f40e27c3",
+        "8ccb02352bbef490",
+        "d62ff0b95e7da484",
+        "9eb1007aeeab6a96",
+        "c65f6d4cbe0b4001"
+      ],
+      "latency_ms": 594.6,
+      "status": "ok"
+    },
+    {
+      "id": "R019",
+      "target": "395ebc5ca051ee08",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "395ebc5ca051ee08",
+        "766a41f69a9d6623",
+        "dbf9948b859f1e8b",
+        "1c90dbffc2c67847",
+        "2aa56cd31fdbd7b1"
+      ],
+      "latency_ms": 807.2,
+      "status": "ok"
+    },
+    {
+      "id": "R020",
+      "target": "6d7b66843238851b",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "e008c98cbe350a94",
+        "84432dd3a1b0ef0f",
+        "766a41f69a9d6623",
+        "9bfd877d4ec2dff4",
+        "1a989d9194898b95"
+      ],
+      "latency_ms": 644.7,
+      "status": "ok"
+    },
+    {
+      "id": "R021",
+      "target": "04e1f92774a8152c",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "80cbd3ab7f7d28dc",
+        "fcd3a00f2a277ed1",
+        "607d4b5fd1cb9d65",
+        "ed6d6cd0114a62fd",
+        "aae60961f5a0339f"
+      ],
+      "latency_ms": 697.8,
+      "status": "ok"
+    },
+    {
+      "id": "R022",
+      "target": "86cced085946a44c",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "86cced085946a44c",
+        "9bfd877d4ec2dff4",
+        "31b287dc1023f20b",
+        "c8f10268799760c9",
+        "7266e8c2d1374a4c"
+      ],
+      "latency_ms": 651.7,
+      "status": "ok"
+    },
+    {
+      "id": "R023",
+      "target": "237aeebb136f6990",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "bcd2ed9e0a11e3e3",
+        "938a1ffb4e391f30",
+        "94853092a91c956c",
+        "8fb90c78c6d26300",
+        "98a6f88c4ea291f7"
+      ],
+      "latency_ms": 655.5,
+      "status": "ok"
+    },
+    {
+      "id": "R024",
+      "target": "b2a3444b41efe2dc",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "b77770555db8c132",
+        "05ff5e3562f8f0fa",
+        "07d54466d2f01c7c",
+        "3e3debbe45fdfbf2",
+        "1798eced977fee25"
+      ],
+      "latency_ms": 817.5,
+      "status": "ok"
+    },
+    {
+      "id": "R025",
+      "target": "45bec6c818120f20",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "ndcg_at_k": 0.5,
+      "top_ids": [
+        "e413bd81dbf54e90",
+        "13713a631b080e9c",
+        "45bec6c818120f20",
+        "6fd466a03d1c8abd",
+        "a749b35b6cab9534"
+      ],
+      "latency_ms": 647.6,
+      "status": "ok"
+    },
+    {
+      "id": "R026",
+      "target": "6a56a343da32063a",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "ndcg_at_k": 0.6309297535714575,
+      "top_ids": [
+        "71579a81011ca69c",
+        "6a56a343da32063a",
+        "6589af0178942660",
+        "d14803f2554ef526",
+        "278055de53418fa7"
+      ],
+      "latency_ms": 605.0,
+      "status": "ok"
+    },
+    {
+      "id": "R027",
+      "target": "9e894258f41f2b88",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.25,
+      "ndcg_at_k": 0.43067655807339306,
+      "top_ids": [
+        "331311e1087ca559",
+        "9280189998f6631c",
+        "399f24ce726c5b02",
+        "9e894258f41f2b88",
+        "a40f1145618e6001"
+      ],
+      "latency_ms": 752.9,
+      "status": "ok"
+    },
+    {
+      "id": "R028",
+      "target": "2c10f5fffc802e3b",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "45f401e2b01d0706",
+        "57257ee2b03d2ac8",
+        "13b887842b838444",
+        "d31cadf449544e48",
+        "8a77e2eddb20cb7c"
+      ],
+      "latency_ms": 664.5,
+      "status": "ok"
+    },
+    {
+      "id": "R029",
+      "target": "2c265fe91b4911ee",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "2c265fe91b4911ee",
+        "c4227aa2d6cbcab3",
+        "af84b8a4413f23a5",
+        "eab67ca0aae2785b",
+        "518862f797e4715b"
+      ],
+      "latency_ms": 633.8,
+      "status": "ok"
+    },
+    {
+      "id": "R030",
+      "target": "1e08ca6a6d71735c",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.16666666666666666,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "56817e9ae4004601",
+        "cc15815a9fad4b3a",
+        "9972da7a3268bbb0",
+        "ac0e2e4d06fc0cc9",
+        "deebf7da93bbc706"
+      ],
+      "latency_ms": 649.3,
+      "status": "ok"
+    }
+  ],
+  "property": [
+    {
+      "id": "P001",
+      "allergen_leak": 0.5714285714285714,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 664.9,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P002",
+      "allergen_leak": 1.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 578.1,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P003",
+      "allergen_leak": 0.5714285714285714,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 570.8,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P004",
+      "allergen_leak": 0.7142857142857143,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 580.0,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P005",
+      "allergen_leak": 1.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 532.5,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P006",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 0.8571428571428571,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 550.3,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P007",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 589.7,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P008",
+      "allergen_leak": 0.5714285714285714,
+      "dietary_compliance": 0.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 583.8,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P009",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 503.3,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P010",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 496.9,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P011",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 617.4,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P012",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 469.2,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P013",
+      "allergen_leak": 0.7142857142857143,
+      "dietary_compliance": 0.5714285714285714,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 527.3,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P014",
+      "allergen_leak": 0.8571428571428571,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 581.8,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P015",
+      "allergen_leak": 1.0,
+      "dietary_compliance": 0.14285714285714285,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 526.0,
+      "status": "ok",
+      "fallback_used": false
+    }
+  ]
+}

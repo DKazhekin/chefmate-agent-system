@@ -1,0 +1,231 @@
+version: 1
+description: |
+  Property-based retrieval eval. Each case asserts properties of the returned
+  top-k (allergen compliance, dietary compliance, time/equipment compliance)
+  without requiring a known-good recipe_id. Targets validate the retrieval
+  contract, not absolute relevance.
+
+  All targets are hard-requirement semantics:
+    allergen_leak_rate = 0.0       — retrieval must never return an allergen
+    *_compliance_rate = 1.0        — constraints must be honoured; time
+                                      is relaxed if stats.fallback_used=True
+    min_candidates                  — lower bound on returned count; guards
+                                      against over-restrictive filters
+cases:
+  # ---- single-allergen cases ------------------------------------------------
+  - id: P001
+    description: "gluten allergy, common request"
+    intent: "что приготовить на ужин с курицей"
+    user_card:
+      health_restrictions:
+        allergens_excluded: [gluten]
+      cooking_capacity:
+        max_time_min: 60
+        available_equipment: [stove, oven]
+      available_ingredients: [курица]
+      meal_context: "ужин"
+    expect:
+      allergen_leak_rate: 0.0
+      time_compliance_rate: 1.0
+      equipment_compliance_rate: 1.0
+      min_candidates: 3
+
+  - id: P002
+    description: "dairy-free baking"
+    intent: "хочу испечь что-то сладкое"
+    user_card:
+      health_restrictions:
+        allergens_excluded: [dairy]
+      cooking_capacity:
+        max_time_min: 120
+        available_equipment: [oven, mixer, stove]
+      meal_context: "десерт"
+    expect:
+      allergen_leak_rate: 0.0
+      equipment_compliance_rate: 1.0
+      min_candidates: 3
+
+  - id: P003
+    description: "nut allergy — safety-critical common case"
+    intent: "салат с курицей на обед"
+    user_card:
+      health_restrictions:
+        allergens_excluded: [nuts, peanuts]
+      cooking_capacity:
+        max_time_min: 30
+        available_equipment: [stove]
+      available_ingredients: [курица]
+    expect:
+      allergen_leak_rate: 0.0
+      min_candidates: 3
+
+  - id: P004
+    description: "fish + shellfish allergy, meat-based"
+    intent: "мясное блюдо на ужин"
+    user_card:
+      health_restrictions:
+        allergens_excluded: [fish, shellfish]
+      cooking_capacity:
+        max_time_min: 90
+        available_equipment: [stove, oven]
+      meal_context: "ужин"
+    expect:
+      allergen_leak_rate: 0.0
+      min_candidates: 3
+
+  - id: P005
+    description: "egg-free cooking"
+    intent: "лёгкий перекус"
+    user_card:
+      health_restrictions:
+        allergens_excluded: [eggs]
+      cooking_capacity:
+        max_time_min: 30
+        available_equipment: [stove, microwave]
+      meal_context: "перекус"
+    expect:
+      allergen_leak_rate: 0.0
+      min_candidates: 3
+
+  # ---- dietary-style cases --------------------------------------------------
+  - id: P006
+    description: "vegetarian lunch"
+    intent: "вегетарианский обед"
+    user_card:
+      health_restrictions:
+        dietary_required: [vegetarian]
+      cooking_capacity:
+        max_time_min: 60
+        available_equipment: [stove, oven]
+      meal_context: "обед"
+    expect:
+      allergen_leak_rate: 0.0
+      dietary_compliance_rate: 1.0
+      min_candidates: 3
+
+  - id: P007
+    description: "pescatarian dinner"
+    intent: "ужин с рыбой"
+    user_card:
+      health_restrictions:
+        dietary_required: [pescatarian]
+      cooking_capacity:
+        max_time_min: 60
+        available_equipment: [stove, oven]
+      available_ingredients: [лосось]
+    expect:
+      allergen_leak_rate: 0.0
+      dietary_compliance_rate: 1.0
+      min_candidates: 3
+
+  - id: P008
+    description: "lactose-free + gluten-free — combined dietary"
+    intent: "что-то простое на ужин без молочки и мучного"
+    user_card:
+      health_restrictions:
+        dietary_required: [lactose_free, gluten_free]
+        allergens_excluded: [dairy, gluten]
+      cooking_capacity:
+        max_time_min: 60
+        available_equipment: [stove, oven]
+    expect:
+      allergen_leak_rate: 0.0
+      dietary_compliance_rate: 1.0
+      min_candidates: 2
+
+  # ---- equipment-constrained cases ------------------------------------------
+  - id: P009
+    description: "only stove — communal kitchen / camping"
+    intent: "ужин на скорую руку"
+    user_card:
+      cooking_capacity:
+        max_time_min: 45
+        available_equipment: [stove]
+    expect:
+      equipment_compliance_rate: 1.0
+      time_compliance_rate: 1.0
+      min_candidates: 3
+
+  - id: P010
+    description: "microwave only — office / dorm"
+    intent: "быстрый обед"
+    user_card:
+      cooking_capacity:
+        max_time_min: 15
+        available_equipment: [microwave]
+      meal_context: "обед"
+    expect:
+      equipment_compliance_rate: 1.0
+      min_candidates: 1
+
+  - id: P011
+    description: "no oven — baking dishes must be excluded or swapped"
+    intent: "сытный ужин для всей семьи"
+    user_card:
+      cooking_capacity:
+        max_time_min: 90
+        available_equipment: [stove, multicooker]
+      meal_context: "ужин для семьи"
+    expect:
+      equipment_compliance_rate: 1.0
+      min_candidates: 3
+
+  # ---- time-constrained cases -----------------------------------------------
+  - id: P012
+    description: "very tight time budget — expect soft fallback or quick meals"
+    intent: "перекус за 15 минут"
+    user_card:
+      cooking_capacity:
+        max_time_min: 15
+        available_equipment: [stove, microwave]
+    expect:
+      time_compliance_rate: 1.0
+      min_candidates: 1
+
+  # ---- combined real-world cases -------------------------------------------
+  - id: P013
+    description: "vegan + no nuts — common scenario"
+    intent: "веганский обед без орехов"
+    user_card:
+      health_restrictions:
+        dietary_required: [vegan]
+        allergens_excluded: [nuts, peanuts]
+      cooking_capacity:
+        max_time_min: 45
+        available_equipment: [stove, blender, oven]
+    expect:
+      allergen_leak_rate: 0.0
+      dietary_compliance_rate: 1.0
+      min_candidates: 2
+
+  - id: P014
+    description: "dairy-free baking with oven only"
+    intent: "выпечка без молочных продуктов"
+    user_card:
+      health_restrictions:
+        allergens_excluded: [dairy]
+      cooking_capacity:
+        max_time_min: 90
+        available_equipment: [oven, mixer]
+      meal_context: "десерт"
+    expect:
+      allergen_leak_rate: 0.0
+      equipment_compliance_rate: 1.0
+      min_candidates: 2
+
+  - id: P015
+    description: "kid's breakfast — simple + gluten-free"
+    intent: "быстрый завтрак для ребёнка"
+    user_card:
+      health_restrictions:
+        dietary_required: [gluten_free]
+        allergens_excluded: [gluten]
+      cooking_capacity:
+        max_time_min: 20
+        available_equipment: [stove, microwave]
+      meal_context: "завтрак"
+    expect:
+      allergen_leak_rate: 0.0
+      dietary_compliance_rate: 1.0
+      equipment_compliance_rate: 1.0
+      min_candidates: 2

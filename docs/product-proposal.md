@@ -158,10 +158,10 @@
 │ Manager    │  │ (pure retrieval) │  │ cooking    │
 │            │  │                  │  │ (Tavily)   │
 │ Multi-turn │  │ hard filter →    │  │            │
-│ collection │  │ bi-encoder top-50│  │ Замены,    │
-│ required   │  │ → MMR top-15 →   │  │ техники,   │
+│ collection │  │bi-encoder top-150│  │ Замены,    │
+│ required   │  │ → MMR top-10 →   │  │ техники,   │
 │ fields     │  │ cross-encoder    │  │ справка,   │
-│            │  │ → top-10 candidat│  │ fallback   │
+│            │  │  → top-7 candidat│  │ fallback   │
 │            │  │ es агенту        │  │            │
 └────────────┘  └────────┬─────────┘  └────────────┘
                          │
@@ -180,9 +180,9 @@
 | **UI Layer** (Streamlit)                   | Чат-интерфейс, отображение рецептов, сбор пользовательских ответов                                        | Frontend            |
 | **Agent Orchestrator** (LangGraph)         | ReAct loop, управление step limit, cost cap, routing между agent и tool node                              | Оркестрация         |
 | **UserCard Manager**                       | Multi-turn сбор обязательных полей (health, equipment, time, servings), накопление preferences            | Internal tool       |
-| **Recipe Retriever** (`search_recipes`)    | Pure retrieval: hard filter (Qdrant payload) → bi-encoder top-50 → MMR top-15 → cross-encoder top-10       | Tool                |
-| **Cross-encoder Reranker**                 | BAAI/bge-reranker-v2-m3, переранжирует top-15 под rich query с preferences                                | Компонент Retriever |
-| **Agent-side reasoning**                   | Формулирование query для RAG, финальный выбор top-3 из кандидатов, генерация shopping lists и объяснений  | Внутри Agent loop   |
+| **Recipe Retriever** (`search_recipes`)    | Pure retrieval: hard filter (Qdrant payload) → bi-encoder top-150 → MMR top-10 → cross-encoder top-7      | Tool                |
+| **Cross-encoder Reranker**                 | BAAI/bge-reranker-v2-m3, переранжирует top-10 под rich query с preferences                                | Компонент Retriever |
+| **Agent-side reasoning**                   | Формулирование query для RAG, финальный выбор из кандидатов, генерация shopping lists и объяснений        | Внутри Agent loop   |
 | **Web Search Tool** (`web_search_cooking`) | Tavily API для замен ингредиентов, кулинарных техник, справки по продуктам, fallback                      | Tool                |
 | **Recipe Indexer** (offline)               | LLM-классификация рецепта (dietary tags, allergens, time, equipment, cuisine) + embedding → Qdrant upsert | Offline pipeline    |
 | **Qdrant**                                 | Векторная БД: dense vectors + payload (metadata, raw text); hard filtering по payload                     | Infrastructure      |
@@ -206,23 +206,23 @@
 ### Делегируется LLM / Агенту
 
 
-| Задача                                   | Обоснование                                                                                                  |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Планирование последовательности действий | Агент решает, какие инструменты вызвать и в каком порядке (ReAct)                                            |
-| Сбор и интерпретация UserCard            | Уточняющие вопросы, нормализация ингредиентов, понимание опечаток и синонимов                                |
-| Адаптация рецептов и подбор замен        | Требует кулинарных знаний и гибкости, не сводится к правилам                                                 |
+| Задача                                   | Обоснование                                                                                                                                                                                                                                                       |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Планирование последовательности действий | Агент решает, какие инструменты вызвать и в каком порядке (ReAct)                                                                                                                                                                                                 |
+| Сбор и интерпретация UserCard            | Уточняющие вопросы, нормализация ингредиентов, понимание опечаток и синонимов                                                                                                                                                                                     |
+| Адаптация рецептов и подбор замен        | Требует кулинарных знаний и гибкости, не сводится к правилам                                                                                                                                                                                                      |
 | Формирование списка покупок              | Основной агент в финальном AIMessage формирует `shopping_list` (чего не хватает + объёмы), имея UserCard, историю диалога и кандидатов. Trade-off ADR-004: риск неточностей в количествах mitigated CoT; Future Work — canonical Ingredient KB для set-arithmetic |
-| Генерация объяснений                     | Почему этот рецепт подходит — ответ на естественном языке                                                    |
+| Генерация объяснений                     | Почему этот рецепт подходит — ответ на естественном языке                                                                                                                                                                                                         |
 
 
 ### НЕ делегируется LLM (программная логика)
 
 
-| Задача                          | Обоснование                                                                              |
-| ------------------------------- | ---------------------------------------------------------------------------------------- |
-| Фильтрация по аллергенам        | Safety-critical — payload-filter в Qdrant pre-retrieval, не LLM (ADR-003)                |
-| Векторный поиск и rerank        | Bi-encoder + cross-encoder — детерминированные модели, не допускают галлюцинаций         |
-| Контроль шагов / cost / web     | Guardrails на уровне orchestrator, не на LLM-самоограничении                             |
-| Логирование и аудит             | Системный уровень (Langfuse)                                                             |
+| Задача                      | Обоснование                                                                      |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| Фильтрация по аллергенам    | Safety-critical — payload-filter в Qdrant pre-retrieval, не LLM (ADR-003)        |
+| Векторный поиск и rerank    | Bi-encoder + cross-encoder — детерминированные модели, не допускают галлюцинаций |
+| Контроль шагов / cost / web | Guardrails на уровне orchestrator, не на LLM-самоограничении                     |
+| Логирование и аудит         | Системный уровень (Langfuse)                                                     |
 
 

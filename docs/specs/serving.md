@@ -1,43 +1,88 @@
 # Serving Spec
 
-**Назначение:** описать запуск, конфигурацию, управление секретами и версионирование моделей для локального PoC.
+**Назначение:** описать запуск, конфигурацию, управление секретами и зависимости для локального PoC — от чистого клонa до работающего UI на `:8501`.
+
+Ключевые файлы:
+
+- `src/ui/app.py` — Streamlit entrypoint.
+- `src/agents/runner.py` — тонкая обёртка над графом (единственный legal путь для UI).
+- `src/config/settings.py` — единый `pydantic-settings` слой (env-only, `__`-delimiter для nested).
+- `pyproject.toml` — uv-управляемые зависимости, `package = false`.
+- `docker-compose.yml` — два сервиса: `qdrant` + `streamlit`.
+- `Dockerfile` — образ Streamlit-приложения (python:3.11-slim + uv).
+- `.dockerignore` — исключает `data/`, `.venv/`, `tests/`, `docs/` из build context.
+- `.streamlit/config.toml` — runtime-настройки Streamlit (watcher off).
+- `.env.example` — шаблон секретов.
 
 ---
 
 ## 1. Развёртывание (PoC)
 
 ### Топология
+
 ```
-┌────────────────────────────────────────────────────────────┐
-│  Host (разработческая машина / сервер)                     │
-│                                                             │
-│  ┌──────────────┐   ┌──────────────────────────────────┐  │
-│  │  uv venv     │   │  docker compose (background)      │  │
-│  │              │   │                                    │  │
-│  │  Streamlit   │   │  qdrant            :6333          │  │
-│  │  + orchestr. │───│  langfuse-web      :3000 (opt)    │  │
-│  │  + retriever │   │  langfuse-db       (postgres)     │  │
-│  │  + models    │   │  langfuse-ch       (clickhouse)   │  │
-│  │  :8501       │   │                                    │  │
-│  └──────────────┘   └──────────────────────────────────┘  │
-└────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│  Host                                                             │
+│                                                                   │
+│  ┌─────────────────────────────────────────────────────────────┐ │
+│  │  docker compose                                             │ │
+│  │                                                             │ │
+│  │  ┌───────────────────────┐    ┌──────────────────────────┐  │ │
+│  │  │  streamlit   :8501    │    │  qdrant   :6333 REST     │  │ │
+│  │  │   └── agents.runner   │───▶│           :6334 gRPC     │  │ │
+│  │  │        ├── LangGraph  │    │   volume:                │  │ │
+│  │  │        ├── Retrieval  │    │   ./data/qdrant_storage  │  │ │
+│  │  │        └── Tools      │    │                          │  │ │
+│  │  └───────────────────────┘    └──────────────────────────┘  │ │
+│  │    volume: hf_cache  (deepvk/USER-bge-m3, bge-reranker)     │ │
+│  └─────────────────────────────────────────────────────────────┘ │
+│           │                                                       │
+│           ├── OpenRouter   (LLM, cloud)                           │
+│           ├── Tavily       (web search, cloud, optional)          │
+│           └── Langfuse     (observability, cloud, optional)       │
+└──────────────────────────────────────────────────────────────────┘
 ```
 
-### Запуск
+Docker-compose поднимает оба сервиса одной командой. LLM-провайдер (OpenRouter), web search (Tavily) и observability (Langfuse) — cloud, подключаются env-ключами. Self-host Langfuse в PoC не разворачивается (Future Work).
+
+### Запуск с чистого клонa
+
+**Вариант A — Docker**
 
 ```bash
-# 1. Инфраструктура
-docker compose up -d qdrant langfuse-web langfuse-db langfuse-ch
+# 1. Секреты
+cp .env.example .env
+# отредактировать .env: OPENROUTER_API_KEY обязателен, остальные — по желанию
 
-# 2. Зависимости Python
+# 2. Оффлайн-индекс (разово, пока Qdrant пустой)
+docker compose up -d qdrant
+uv run python -m src.indexing.build_index \
+    --source data/recipes_indexed/recipes.jsonl \
+    --collection recipes_v1
+
+# 3. Весь стек одной командой
+docker compose up -d
+```
+
+Первый старт `streamlit`-контейнера дольше: скачиваются HF-модели (~2.5 GB) в volume `hf_cache`. Последующие запуски — мгновенные.
+
+**Вариант B — локально (удобнее при разработке UI)**
+
+```bash
+cp .env.example .env
+
+docker compose up -d qdrant          # только Qdrant
+
 uv sync
 
-# 3. Offline indexing (разово)
-uv run python -m chefmate.indexer --source data/recipes.jsonl
+uv run python -m src.indexing.build_index \
+    --source data/recipes_indexed/recipes.jsonl \
+    --collection recipes_v1
 
-# 4. Старт UI
-uv run streamlit run src/chefmate/app.py
+uv run streamlit run src/ui/app.py
 ```
+
+Открыть `http://localhost:8501`.
 
 ---
 
@@ -45,311 +90,487 @@ uv run streamlit run src/chefmate/app.py
 
 ```
 ITMO_Agent_System_Project/
-├── pyproject.toml            # uv-управляемые зависимости
+├── pyproject.toml               # uv-deps, package = false
 ├── uv.lock
-├── docker-compose.yml
-├── .env.example              # шаблон секретов
-├── .env                      # gitignored
-├── config.toml               # runtime config (не-секреты)
-├── CLAUDE.md
+├── Dockerfile                   # образ streamlit-сервиса
+├── .dockerignore
+├── docker-compose.yml           # qdrant + streamlit
+├── .env.example                 # шаблон секретов (в репо)
+├── .env                         # реальные ключи (gitignored)
+├── .gitignore                   # исключает .env, .env.* кроме .env.example
+├── .streamlit/
+│   └── config.toml              # server.fileWatcherType = "none"
 ├── README.md
+├── docs/                        # product, system-design, specs, diagrams
+├── src/
+│   ├── agents/                  # LangGraph orchestrator, runner
+│   ├── retrieval/               # pipeline, encoders
+│   ├── tools/                   # search_recipes, web_search, update_user_card
+│   ├── ui/
+│   │   ├── __init__.py
+│   │   └── app.py               # Streamlit entrypoint
+│   ├── config/
+│   │   └── settings.py          # pydantic-settings (env-only)
+│   ├── observability/           # langfuse_client, filtered callback, tracing
+│   ├── indexing/                # classify, normalize, dedupe, build_index
+│   ├── models/                  # UserCard, IndexedRecipe, AgentState
+│   └── safety/                  # allergen guard, finalize-check helpers
 ├── data/
-│   ├── recipes.jsonl         # raw (gitignored, большой)
-│   └── sample_recipes.jsonl  # 20 рецептов для тестов
-├── docs/                     # (уже есть)
-├── src/chefmate/
-│   ├── app.py
-│   ├── config.py             # Pydantic Settings
-│   ├── orchestrator/
-│   ├── tools/
-│   ├── retriever/
-│   ├── indexer/
-│   └── observability/
+│   ├── recipes_raw/             # сырые рецепты (gitignored)
+│   ├── recipes_indexed/         # после классификации + dedup
+│   └── qdrant_storage/          # Docker volume Qdrant (gitignored)
 ├── tests/
-└── scripts/
-    └── download_models.py    # прогрев HF кеша
+│   ├── golden/                  # yaml-сценарии
+│   ├── eval/                    # retrieval.py и другие eval runner'ы
+│   └── ...                      # unit / integration
+└── notebooks/                   # data collection, ad-hoc анализ
 ```
+
+Пакеты не устанавливаются editable (`[tool.uv] package = false` в `pyproject.toml`). Импорт `from src.*` работает через `pythonpath = ["."]` в `pytest`-секции и `sys.path`-workaround в `src/ui/app.py` (см. §6).
 
 ---
 
-## 3. `pyproject.toml` (ключевые зависимости)
+## 3. `pyproject.toml` — зависимости и тулинг
 
 ```toml
 [project]
 name = "chefmate"
 version = "0.1.0"
+description = "Culinary advisor agent system (ITMO AI Talent Hub)"
 requires-python = ">=3.11"
 dependencies = [
-    # Agent
-    "langgraph>=0.2.0",
-    "langchain-core>=0.3.0",
-    "langchain-openai>=0.2.0",
-    # Vector DB
-    "qdrant-client>=1.11.0",
-    # Models
-    "sentence-transformers>=3.0.0",
-    "FlagEmbedding>=1.2.0",   # для bge-reranker
-    "torch>=2.2.0",
-    # LLM provider
-    "openai>=1.40.0",
-    # Web search
-    "tavily-python>=0.5.0",
-    "duckduckgo-search>=6.0.0",
+    # Core
+    "pydantic>=2.7",
+    "pydantic-settings>=2.5",
+    "pyyaml>=6.0",
+    "orjson>=3.10",
+    "tenacity>=9.0",
+    "numpy>=1.26",
+    "torch>=2.2",
+    "httpx>=0.27",
+
+    # Retrieval
+    "qdrant-client>=1.12",
+    "sentence-transformers>=3.0",
+
+    # Agent framework
+    "langgraph>=0.2.50",
+    "langchain-core>=0.3",
+    "langchain-openai>=0.2",
+    "litellm>=1.50",
+    "langfuse>=4.2",
+
+    # Web search (Tavily — через httpx напрямую, без tavily-python)
+    "ddgs>=9.0",
+
+    # Indexing
+    "beautifulsoup4>=4.12",
+    "lxml>=5.0",
+    "datasketch>=1.6",
+    "tqdm>=4.66",
+    "python-dotenv>=1.0",
+
     # UI
-    "streamlit>=1.38.0",
-    # Data
-    "pydantic>=2.8.0",
-    "pydantic-settings>=2.4.0",
-    # Observability
-    "langfuse>=2.50.0",
-    # Util
-    "tenacity>=9.0.0",
-    "numpy>=1.26.0",
+    "streamlit>=1.56",
 ]
 
 [dependency-groups]
 dev = [
-    "pytest>=8.0",
-    "pytest-asyncio>=0.24",
-    "black>=24.8",
+    "black>=24.0",
     "ruff>=0.6",
-    "mypy>=1.11",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "jupyter>=1.0",
+    "ipykernel>=6.29",
 ]
 
 [tool.black]
 line-length = 88
 target-version = ["py311"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PL"]
+ignore = ["PLR0913"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.uv]
+package = false
 ```
+
+Комментарии к выбору:
+
+- `openai` как прямая зависимость **не нужен** — `langchain-openai` тянет его сам.
+- `tavily-python` **не используется** — Tavily вызывается через `httpx.post("https://api.tavily.com/search", ...)` в `src/tools/web_search.py` (одна зависимость меньше, полный контроль таймаута).
+- `FlagEmbedding` **не используется** — cross-encoder берётся через `sentence_transformers.CrossEncoder("BAAI/bge-reranker-v2-m3")`.
+- `duckduckgo-search` устарел и переименован — используем `ddgs>=9.0` (новое имя пакета).
+- `mypy` в dev-deps **отсутствует**: type hints пишутся, но runtime-валидация — Pydantic, статический чекер на PoC — overkill.
+- `package = false` + `pythonpath = ["."]` — самый лёгкий способ избежать editable install при таком layout. Последствие — см. §6 про `sys.path`-workaround.
+
+### Python 3.14
+
+На `requires-python = ">=3.11"` проект запускается и на 3.14. Pydantic v1 fragments в `langchain-core` дают неблокирующий `DeprecationWarning` — фильтруется pytest-конфигом / игнорируется в рантайме.
 
 ---
 
-## 4. Конфигурация: секреты и настройки
+## 4. Конфигурация — env-only через `pydantic-settings`
 
-### `.env.example` (в репозитории)
+**Единственный источник истины — environment (`.env` или реальные env vars)**. TOML / YAML-configs для runtime-параметров **не используются**: всё, что нужно крутить без деплоя, ложится в `.env`.
+
+### Nested settings — delimiter `__`
+
+`SettingsConfigDict(env_nested_delimiter="__")` распаковывает плоский env в иерархию Pydantic-моделей:
+
+```
+LLM__PROFILE=quality          → settings.llm.profile
+AGENT__MAX_STEPS=15           → settings.agent.max_steps
+RETRIEVAL__K_FINAL=5          → settings.retrieval.k_final
+```
+
+### Схема (`src/config/settings.py`)
+
+
+| Путь                                 | Тип    | Default                        | Назначение                                                              |
+| ------------------------------------ | ------ | ------------------------------ | ----------------------------------------------------------------------- |
+| `llm.profile`                        | `cheap | quality`                       | `cheap`                                                                 |
+| `llm.temperature`                    | float  | `0.3`                          | `ChatOpenAI.temperature`                                                |
+| `llm.base_url`                       | str    | `https://openrouter.ai/api/v1` | OpenRouter OpenAI-compatible endpoint                                   |
+| `llm.max_retries`                    | int    | `3`                            | Retries на стороне SDK                                                  |
+| `llm.timeout_s`                      | float  | `10.0`                         | Таймаут одного LLM-вызова                                               |
+| `agent.max_steps`                    | int    | `20`                           | Hard-limit ReAct-шагов                                                  |
+| `agent.max_web_search_calls`         | int    | `5`                            | Бюджет `web_search_cooking` на сессию                                   |
+| `agent.max_finalize_retries`         | int    | `1`                            | Bounce-back'ов из `finalize_node`                                       |
+| `agent.recursion_limit`              | int    | `40`                           | `graph.invoke(config={"recursion_limit": ...})`                         |
+| `retrieval.k_bi`                     | int    | `150`                          | top-K bi-encoder                                                        |
+| `retrieval.k_mmr`                    | int    | `10`                           | top-K после MMR                                                         |
+| `retrieval.k_final`                  | int    | `7`                            | top-K после cross-encoder                                               |
+| `retrieval.mmr_lambda`               | float  | `0.9`                          | Relevance vs diversity                                                  |
+| `retrieval.soft_fallback_threshold`  | int    | `20`                           | Порог soft-fallback на hard filter                                      |
+| `retrieval.low_confidence_threshold` | float  | `0.3`                          | top-1 cross score → `LowConfidence`                                     |
+| `openrouter_api_key`                 | str?   | `None`                         | **Required** для LLM                                                    |
+| `tavily_api_key`                     | str?   | `None`                         | Optional; без него — DDG fallback                                       |
+| `qdrant_url`                         | str    | `http://localhost:6333`        | Docker-service                                                          |
+| `qdrant_api_key`                     | str?   | `None`                         | Только если защитили instance                                           |
+| `qdrant_collection`                  | str    | `recipes_v1`                   | Qdrant collection name                                                  |
+| `web_search_timeout_s`               | float  | `8.0`                          | Таймаут на провайдера (Tavily / DDG)                                    |
+| `langfuse_public_key`                | str?   | `None`                         | Optional: без ключей tracing — no-op                                    |
+| `langfuse_secret_key`                | str?   | `None`                         | ^                                                                       |
+| `langfuse_host`                      | str    | `https://cloud.langfuse.com`   | Cloud-only в PoC                                                        |
+| `embed_model`                        | str    | `deepvk/USER-bge-m3`           | Bi-encoder HF id                                                        |
+| `embed_dim`                          | int    | `1024`                         | Должен совпадать с `dedupe.EMBED_MODEL` и Qdrant collection vector_size |
+
+
+### LLM profiles (derived)
+
+Профили объявлены как `Enum` и развёртываются в модель + cost cap через `@property` на `LLMSettings`:
+
+
+| profile   | `settings.llm.model` | `settings.llm.cost_cap_usd` |
+| --------- | -------------------- | --------------------------- |
+| `cheap`   | `openai/gpt-4o-mini` | `$0.05` (default)           |
+| `quality` | `openai/gpt-4o`      | `$0.20`                     |
+
+
+Оба варианта идут через OpenRouter (`llm.base_url`). Переключается одной переменной `LLM__PROFILE=quality`.
+
+### Обоснование env-only
+
+- Pydantic-settings делает валидацию + типизацию на старте; любая опечатка в env ловится до первого запроса.
+- Нет риска рассинхрона между `config.toml` и env — одна точка.
+
+---
+
+## 5. `.env.example` (шаблон, в репо)
+
 ```bash
-# OpenAI
-OPENAI_API_KEY=sk-...
+# Copy this to `.env` and fill in your keys.
+# Pydantic-settings reads .env at import time (see src/config/settings.py).
+# Nested settings use `__` delimiter: LLM__PROFILE, AGENT__MAX_STEPS, etc.
 
-# Tavily (optional, DDG работает как fallback)
-TAVILY_API_KEY=tvly-...
+# ─────────────────────────────────────────────────────────────────────────────
+# REQUIRED — LLM routing
+# ─────────────────────────────────────────────────────────────────────────────
 
-# Langfuse (optional — self-hosted или cloud)
-LANGFUSE_PUBLIC_KEY=pk-lf-...
-LANGFUSE_SECRET_KEY=sk-lf-...
-LANGFUSE_HOST=http://localhost:3000
+# OpenRouter forwards to OpenAI GPT-4o / GPT-4o-mini (pick profile below).
+# Get key at https://openrouter.ai/keys
+OPENROUTER_API_KEY=
 
-# Qdrant (для local Docker auth не нужен)
+# LLM profile — cost/quality tradeoff.
+#   cheap   → openai/gpt-4o-mini, cost_cap=$0.05   (default)
+#   quality → openai/gpt-4o,      cost_cap=$0.20
+# LLM__PROFILE=cheap
+
+# ─────────────────────────────────────────────────────────────────────────────
+# RECOMMENDED — web search for substitutions / fallback
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Tavily: LLM-tuned web search (~$0.001/q, 1000 free/month).
+# Without this key the agent falls back to DuckDuckGo.
+TAVILY_API_KEY=
+
+# ─────────────────────────────────────────────────────────────────────────────
+# OPTIONAL — observability (Langfuse)
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Without these keys, tracing is no-op and the graph runs uninstrumented.
+LANGFUSE_PUBLIC_KEY=
+LANGFUSE_SECRET_KEY=
+LANGFUSE_HOST=https://cloud.langfuse.com
+
+# ─────────────────────────────────────────────────────────────────────────────
+# INFRASTRUCTURE — Qdrant (local docker; leave defaults unless moved)
+# ─────────────────────────────────────────────────────────────────────────────
+
 QDRANT_URL=http://localhost:6333
-QDRANT_API_KEY=
+# QDRANT_API_KEY=
+# QDRANT_COLLECTION=recipes_v1
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ADVANCED — retrieval / agent tuning (defaults chosen by tuning_summary.md)
+# ─────────────────────────────────────────────────────────────────────────────
+
+# RETRIEVAL__K_BI=150
+# RETRIEVAL__K_MMR=10
+# RETRIEVAL__K_FINAL=7
+# RETRIEVAL__MMR_LAMBDA=0.9
+# RETRIEVAL__SOFT_FALLBACK_THRESHOLD=20
+
+# AGENT__MAX_STEPS=20
+# AGENT__MAX_WEB_SEARCH_CALLS=5
+# AGENT__MAX_FINALIZE_RETRIES=1
+# AGENT__RECURSION_LIMIT=40
 ```
 
-### `config.toml` (runtime параметры, не секреты)
-```toml
-[app]
-name = "ChefMate"
-language = "ru"
+`.gitignore` включает:
 
-[orchestrator]
-llm_model = "gpt-4o-mini"
-llm_temperature = 0.2
-llm_timeout_s = 10
-max_steps = 20
-cost_cap_usd = 0.05
-max_web_searches = 5
-recursion_limit = 40
-
-[orchestrator.retry]
-openai_max_attempts = 3
-openai_backoff_s = [1, 2, 4]
-
-[retriever]
-qdrant_url = "http://localhost:6333"
-collection = "recipes_v1"
-bi_encoder_model = "deepvk/USER-bge-m3"
-cross_encoder_model = "BAAI/bge-reranker-v2-m3"
-hard_filter_min_results = 20
-bi_encoder_top_k = 50          # Stage 2 output
-mmr_k = 15                     # Stage 3 output
-mmr_lambda = 0.5
-max_results_default = 10       # Stage 4 output — сколько кандидатов tool возвращает агенту
-max_results_cap = 20           # верхняя граница SearchRecipesInput.max_results
-low_confidence_threshold = 0.3 # top-1 cross_encoder_score ниже → low_confidence=true
-
-# Внутренних LLM в retriever больше нет (query rewriter и judge вынесены на агента,
-# см. system-design.md §ADR-003)
-
-[indexer]
-classifier_model = "gpt-4o-mini"
-classifier_max_retries = 2
-batch_size = 32
-
-[web_search]
-primary = "tavily"
-fallback = "duckduckgo"
-max_results = 5
-total_timeout_s = 8
+```
+.env
+.env.*
+!.env.example
 ```
 
-### `src/chefmate/config.py` (Pydantic Settings)
-```python
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-    )
-
-    openai_api_key: str
-    tavily_api_key: str | None = None
-    langfuse_public_key: str | None = None
-    langfuse_secret_key: str | None = None
-    langfuse_host: str = "http://localhost:3000"
-    qdrant_url: str = "http://localhost:6333"
-    qdrant_api_key: str | None = None
-
-settings = Settings()
-```
-
-Runtime-параметры (`config.toml`) читаются через `tomllib` один раз при старте, валидируются Pydantic-моделями.
+— реальные ключи никогда не попадают в git, шаблон всегда есть.
 
 ---
 
-## 5. `docker-compose.yml` (PoC)
+## 6. Streamlit UI (`src/ui/app.py`)
+
+Тонкая оболочка: вся агентная логика — в `src.agents.runner.run_agent`. UI только композирует state и отрисовывает результат.
+
+### Поведение
+
+- `st.chat_message` / `st.chat_input` — стандартный Streamlit-chat.
+- `st.session_state`:
+  - `session_id` — короткий UUID, живёт до «Сбросить сессию».
+  - `agent_state: AgentState | None` — аккумулируется между turn'ами, feed'ится в `run_agent` целиком; граф сам решает, что добавить (через reducers).
+  - `turns` — list of `{role, content, trace_url}` для рендера истории.
+- Каждый submit: `_build_next_state(user_msg)` добавляет `HumanMessage` к накопленному state'у → `run_agent(...)` → достаём последний `AIMessage` без `tool_calls` → рендер.
+
+### Sidebar
+
+Только read-only информация (никаких setting-toggle'ов — всё через `.env`):
+
+
+| Блок         | Содержимое                                                                                                  |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Конфигурация | `LLM profile`, `model`, `cost_cap`, `Qdrant collection`, retrieval params (`k_bi`, `k_mmr`, `k_final`, `λ`) |
+| Сессия       | `session_id`, `step_count`, `cost_usd`, `web_search_calls`, `finalize_retries`                              |
+| UserCard     | `state.user_card.model_dump(exclude_defaults=True, exclude_none=True)` как `st.json`                        |
+| Trace URL    | Langfuse URL на каждый turn (под сообщением ассистента + в истории)                                         |
+| Reset        | Кнопка «Сбросить сессию» — очищает `session_state` и зовёт `st.rerun()`                                     |
+
+
+### `sys.path`-workaround
+
+В начале `src/ui/app.py`:
+
+```python
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+```
+
+**Почему это нужно:** `streamlit run src/ui/app.py` кладёт на `sys.path` директорию файла (`src/ui/`), а не корень проекта. Поскольку `[tool.uv] package = false` — editable install тоже нет, и `from src.agents.runner import run_agent` падает с `ModuleNotFoundError`. Прямое добавление корня в `sys.path` — самый лёгкий fix; альтернативы (`streamlit run -m`, переключение layout на `chefmate/src/...`) либо ломают uv, либо требуют перестройки всей доки. Решение локализовано в одном entrypoint-файле и снабжено комментарием.
+
+---
+
+## 7. `.streamlit/config.toml`
+
+```toml
+[server]
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+```
+
+**Почему watcher выключен.** Default Streamlit-watcher обходит `__path__` каждого загруженного модуля, включая lazy-submodules `transformers.`*. Пробинг lazy-атрибута триггерит реальный импорт — например, `transformers.models.segformer.image_processing_segformer` подтягивает `torchvision`, которого у нас в зависимостях нет (используем только text-энкодеры). Итог — на каждом chat-submit в stdout летит `ModuleNotFoundError: No module named 'torchvision'` трейсбэками. Hot-reload на Streamlit + PyTorch — известная проблема (issues 3218 / 3360 / 4842 / 4896 / 12003 на github.com/streamlit/streamlit), канонический workaround — `fileWatcherType = "none"`.
+
+Побочный эффект — нет hot-reload на изменениях исходников. Для e2e-запусков это не мешает; для разработки UI — перезапустить streamlit вручную.
+
+`gatherUsageStats = false` — отключить анонимную телеметрию Streamlit.
+
+---
+
+## 8. `docker-compose.yml` (PoC)
 
 ```yaml
-version: "3.9"
-
 services:
   qdrant:
-    image: qdrant/qdrant:latest
+    image: qdrant/qdrant:v1.12.4
+    container_name: chefmate-qdrant
     ports:
-      - "6333:6333"
-      - "6334:6334"
+      - "6333:6333"   # REST
+      - "6334:6334"   # gRPC
     volumes:
-      - qdrant_data:/qdrant/storage
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:6333/healthz"]
-      interval: 30s
-      retries: 3
-
-  langfuse-db:
-    image: postgres:16
+      - ./data/qdrant_storage:/qdrant/storage
     environment:
-      POSTGRES_USER: langfuse
-      POSTGRES_PASSWORD: langfuse
-      POSTGRES_DB: langfuse
-    volumes:
-      - langfuse_pg:/var/lib/postgresql/data
+      QDRANT__LOG_LEVEL: INFO
     restart: unless-stopped
-    profiles: ["observability"]
 
-  langfuse-ch:
-    image: clickhouse/clickhouse-server:latest
+  streamlit:
+    build: .
+    container_name: chefmate-ui
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    environment:
+      # Override localhost with docker service name for internal networking.
+      QDRANT_URL: http://qdrant:6333
     volumes:
-      - langfuse_ch:/var/lib/clickhouse
-    restart: unless-stopped
-    profiles: ["observability"]
-
-  langfuse-web:
-    image: langfuse/langfuse:2
+      - hf_cache:/app/.cache/huggingface
     depends_on:
-      - langfuse-db
-      - langfuse-ch
-    environment:
-      DATABASE_URL: postgresql://langfuse:langfuse@langfuse-db:5432/langfuse
-      NEXTAUTH_URL: http://localhost:3000
-      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-dev-secret-change-me}
-      CLICKHOUSE_URL: http://langfuse-ch:8123
-    ports:
-      - "3000:3000"
+      - qdrant
     restart: unless-stopped
-    profiles: ["observability"]
 
 volumes:
-  qdrant_data:
-  langfuse_pg:
-  langfuse_ch:
+  hf_cache:
 ```
 
-Langfuse за profile `observability` — запускается по желанию: `docker compose --profile observability up -d`.
+- Qdrant: bind-mount в `./data/qdrant_storage/` (gitignored), индекс переживает `docker compose down`.
+- Streamlit: secrets берутся из `.env` (`env_file`); `QDRANT_URL` переопределяется на внутренний docker-hostname `qdrant`. `HF_HOME=/app/.cache/huggingface` задан в `Dockerfile` — named volume `hf_cache` кешует модели между пересборками.
+- Langfuse self-host **не разворачивается** — используется Langfuse Cloud. Self-host — Future Work.
+- Версия Qdrant pinned (`v1.12.4`, не `:latest`) — детерминированное поведение фильтров / scoring'а.
 
----
-
-## 6. Версионирование моделей
-
-| Компонент | Pin | Обоснование |
-|---|---|---|
-| `deepvk/USER-bge-m3` | revision `main` (PoC) | для production закрепить SHA |
-| `BAAI/bge-reranker-v2-m3` | revision `main` | аналогично |
-| `gpt-4o-mini` | `gpt-4o-mini` (stable alias) | OpenAI сами версионируют под капотом |
-| Qdrant | tag `latest` (PoC) → `v1.x.y` в prod | |
-| Langfuse | tag `2` | |
-
-Прогрев моделей (первый запуск может занять минуты):
-```bash
-uv run python scripts/download_models.py
-```
-Скрипт просто делает `SentenceTransformer(model_name)` для bi и cross — HF положит в `~/.cache/huggingface`.
-
----
-
-## 7. Команды разработки
+Запуск / остановка:
 
 ```bash
-# Форматирование
-uv run black src/ tests/
-
-# Линтинг
-uv run ruff check src/ tests/
-
-# Type check
-uv run mypy src/
-
-# Тесты
-uv run pytest tests/ -v
-
-# Переиндексация
-uv run python -m chefmate.indexer --source data/recipes.jsonl --reset
-
-# UI
-uv run streamlit run src/chefmate/app.py
+docker compose up -d               # весь стек
+docker compose up -d qdrant        # только Qdrant (для локальной разработки)
+docker compose logs -f streamlit   # следить за загрузкой моделей при первом старте
+docker compose down                # индекс и hf_cache остаются
+docker compose down -v             # wipe всех volumes
 ```
 
 ---
 
-## 8. Healthchecks и smoke tests
+## 9. Команды разработки
 
-Смоук-скрипт `scripts/smoke.py`:
-1. Проверить, что Qdrant отвечает и collection существует
-2. Проверить, что OpenAI API key валиден (тестовый embed или пустой chat call)
-3. Проверить, что модели загружаются
-4. Прогнать 1 end-to-end сценарий (hardcoded UserCard)
 
-Запускается в CI и перед демо.
+| Команда                                                                   | Что делает                                             |
+| ------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `uv sync`                                                                 | Установить deps из `pyproject.toml` + `uv.lock`        |
+| `docker compose up -d`                                                    | Поднять весь стек (Qdrant + Streamlit UI)              |
+| `docker compose up -d qdrant`                                             | Только Qdrant (для локальной разработки)               |
+| `uv run streamlit run src/ui/app.py`                                      | UI локально на `:8501` (вариант B)                     |
+| `uv run pytest tests/`                                                    | Unit + integration тесты                               |
+| `uv run pytest tests/ -k "not integration"`                               | Только unit                                            |
+| `uv run black src/ tests/`                                                | Формат                                                 |
+| `uv run ruff check src/ tests/`                                           | Линт                                                   |
+| `uv run python -m tests.eval.retrieval`                                   | Retrieval eval (MRR@5, NDCG@5, allergen leak, latency) |
+| `uv run python -m src.indexing.build_index --source ... --collection ...` | Офлайн-пересборка Qdrant-индекса                       |
+
+
+Jupyter:
+
+```bash
+uv run --with jupyter jupyter lab notebooks/
+```
 
 ---
 
-## 9. Production readiness (не PoC, но для планирования)
+## 10. Версионирование моделей и сервисов
 
-Что нужно было бы добавить для production:
-- Auth (OAuth для пользователей)
-- Rate limiting (per user / per IP)
-- Kubernetes deployment (Helm charts)
-- Managed Qdrant (облако)
-- Persistent UserCard (Postgres)
-- Multi-user session management
-- CDN для статики Streamlit (или миграция на React)
-- SLO monitoring + alerting (Prometheus + Grafana + PagerDuty)
 
-Не в scope PoC.
+| Компонент                 | Pin                          | Обоснование                                  |
+| ------------------------- | ---------------------------- | -------------------------------------------- |
+| `deepvk/USER-bge-m3`      | HF revision `main` (PoC)     | Зафиксировать SHA при выходе в прод          |
+| `BAAI/bge-reranker-v2-m3` | HF revision `main` (PoC)     | Аналогично                                   |
+| `openai/gpt-4o-mini`      | stable alias                 | Версионирование на стороне OpenAI/OpenRouter |
+| `openai/gpt-4o`           | stable alias                 | Аналогично                                   |
+| Qdrant                    | `v1.12.4`                    | Pinned в `docker-compose.yml`                |
+| Langfuse SDK              | `langfuse>=4.2`              | v4 API (v2 запрещён, см. observability.md)   |
+| Langfuse backend          | Cloud (`cloud.langfuse.com`) | Self-host — Future Work                      |
+
+
+Прогрев HF-кеша делается первым запуском `search_recipes` (или `tests/eval/retrieval.py`); `SentenceTransformer` / `CrossEncoder` кладут веса в `~/.cache/huggingface`. Отдельного `scripts/download_models.py` нет — достаточно одного вызова pipeline.
+
+---
+
+## 11. Логирование
+
+Stdlib `logging` — никаких `structlog` / json-structured логов на PoC:
+
+```python
+import logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+log = logging.getLogger(__name__)
+```
+
+- `src/ui/app.py` настраивает root logger при старте.
+- Каждый модуль использует `logging.getLogger(__name__)`.
+- Ошибки в `run_agent` ловятся в UI через `logging.exception(...)` и показываются пользователю как `⚠️ Ошибка: ...`.
+- Structured traces живут в Langfuse (см. observability.md).
+
+---
+
+## 12. Healthcheck и smoke
+
+Нет отдельного `scripts/smoke.py` — проверка идёт через существующие команды:
+
+1. **Qdrant up** — `curl http://localhost:6333/readyz` или `docker compose ps`.
+2. **Keys валидны** — `uv run python -c "from src.config import settings; assert settings.openrouter_api_key"`.
+3. **Retrieval live** — `uv run python -m tests.eval.retrieval` (прогон golden-сета; пишет JSON в `tests/eval_results/`).
+4. **E2E** — открыть `http://localhost:8501`, отправить «лёгкий ужин из курицы и риса», проверить, что пришли top-3 рецепта + trace URL.
+
+---
+
+## 13. Production readiness (вне scope PoC)
+
+
+| Что нужно добавить                      | Сейчас                         |
+| --------------------------------------- | ------------------------------ |
+| Auth (OAuth / JWT)                      | Нет                            |
+| Rate limiting per user/IP               | Нет                            |
+| Persistent UserCard (Postgres)          | Session-only                   |
+| Multi-user session isolation            | Один streamlit-процесс на демо |
+| Secret management (Vault / SOPS)        | `.env`                         |
+| Kubernetes deployment                   | Только docker-compose          |
+| Managed Qdrant                          | Self-host docker               |
+| Self-host Langfuse                      | Cloud                          |
+| SLO / alerting (Prometheus / PagerDuty) | Метрики в Langfuse UI вручную  |
+
+
+Все пункты — отдельные Future Work задачи в `docs/system-design.md`.
 
 ---
 
 ## Связь с другими документами
+
 - Observability setup — [observability.md](observability.md)
-- Governance (безопасность секретов) — [../governance.md](../governance.md)
-- Конфигурация pipeline — [retriever.md](retriever.md), [orchestrator.md](orchestrator.md)
+- Tools (env-keys для Tavily / Langfuse, провайдерная логика) — [tools.md](tools.md)
+- Retriever (Qdrant collection, параметры из `settings.retrieval`) — [retriever.md](retriever.md)
+- Orchestrator (LLM profiles, guardrails) — [orchestrator.md](orchestrator.md)
+- Governance / privacy / секреты — [../governance.md](../governance.md)
+

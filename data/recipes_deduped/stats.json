@@ -1,0 +1,30 @@
+{
+  "input": 22049,
+  "survivors": 22008,
+  "dropped": 41,
+  "candidates": {
+    "jaccard_lsh": 9080,
+    "cosine_topk": 176416,
+    "union": 184432,
+    "overlap": 1064
+  },
+  "edges_after_and_gate": 41,
+  "thresholds": {
+    "jaccard_gate": 0.8,
+    "cosine_gate": 0.88,
+    "lsh_block": 0.7,
+    "cosine_prescore_min": 0.7,
+    "cosine_topk": 20
+  },
+  "embedder": "deepvk/USER-bge-m3",
+  "clusters": {
+    "total_clusters": 22008,
+    "singletons": 21969,
+    "multi_clusters": 39,
+    "cluster_size_histogram": {
+      "1": 21969,
+      "2": 37,
+      "3": 2
+    }
+  }
+}

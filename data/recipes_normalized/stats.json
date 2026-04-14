@@ -1,0 +1,23 @@
+{
+  "in": 28254,
+  "out": 22049,
+  "rejected": 5074,
+  "duplicates_in_input": 1131,
+  "rejection_reasons": {
+    "structural:no_time": 2986,
+    "structural:few_steps": 1848,
+    "structural:few_ingredients": 235,
+    "parseability:low_rate": 5
+  },
+  "allergen_distribution": {
+    "dairy": 12704,
+    "gluten": 9297,
+    "eggs": 7796,
+    "nuts": 3246,
+    "fish": 3017,
+    "soy": 1332,
+    "shellfish": 1215,
+    "sesame": 814,
+    "peanuts": 236
+  }
+}

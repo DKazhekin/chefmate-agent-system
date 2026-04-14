@@ -169,8 +169,8 @@ ReAct loop с UserCard-сбором перед retrieval'ом:
 | Этап | Что делает | Источник сигналов |
 |---|---|---|
 | 1. Hard filter (Qdrant payload) | Строгая фильтрация | `SearchRecipesInput.constraints` (allergens, time_max, equipment, dietary_style) |
-| 2. Bi-encoder retrieval | Top-50 семантически близких | `SearchRecipesInput.query` (агент) |
-| 3. MMR | Диверсификация top-15 | λ=0.5 |
+| 2. Bi-encoder retrieval | Top-150 семантически близких | `SearchRecipesInput.query` (агент) |
+| 3. MMR | Диверсификация top-10 | λ=0.9 |
 | 4. Cross-encoder rerank | Top-`max_results` по rich query (default 10) | `SearchRecipesInput.query` (агент) |
 
 Код каждого этапа, MMR реализация, offline indexing — [specs/retriever.md](specs/retriever.md).

@@ -1,233 +1,220 @@
 # Observability Spec
 
-**Модуль:** `src/chefmate/observability/`
-**Инструмент:** Langfuse (self-hosted Docker или Cloud)
-**Назначение:** описать что логируется, как трейсятся шаги агента, какие метрики собираются и какие evals запускаются.
+**Модуль:** `src/observability/`
+**Инструмент:** Langfuse Cloud (v4 SDK)
+**Назначение:** зафиксировать, что и как логируется во время одного пользовательского turn, как строится trace-дерево вокруг LangGraph-графа и какие метрики выводятся в дашборд.
 
 ---
 
-## 1. Цели observability
+## 1. Цели
 
-
-| Цель                        | Как достигается                                 |
-| --------------------------- | ----------------------------------------------- |
-| Дебаг многошаговых диалогов | Полные traces агентских шагов в Langfuse UI     |
-| Контроль cost               | Per-LLM-call cost → aggregated на trace         |
-| Контроль latency            | Per-span timing                                 |
-| Eval качества               | Langfuse Evals на закреплённых датасетах        |
-| Воспроизводимость           | Каждый tool call сохранён с args + result       |
-| Regression detection        | Сравнение метрик между версиями промтов/моделей |
-
+| Цель                          | Как достигается                                                |
+| ----------------------------- | -------------------------------------------------------------- |
+| Дебаг многошаговых диалогов   | Полное дерево spans агента, tools, retrieval stages, LLM calls |
+| Контроль cost                 | Per-LLM-call cost (auto via LangChain callback) + trace total  |
+| Контроль latency              | Per-span timing (auto)                                         |
+| Воспроизводимость             | Tool inputs/outputs сохранены в spans                          |
+| Regression detection          | Сравнение runs по tags/metadata в Langfuse UI                  |
+| Graceful degradation          | Без ключей вся цепочка — no-op, граф крутится как обычно       |
 
 ---
 
-## 2. Модель данных Langfuse
+## 2. Модуль `src/observability/`
+
+Состав:
+- `langfuse_client.py` — фабрики `get_langfuse_client()` и `get_callback_handler()`. Обе через `@lru_cache(maxsize=1)` — один клиент и один handler на процесс. Handler не держит per-turn state: `session_id` и `tags` прокидываются через `propagate_attributes` на каждом turn.
+- `langchain_callback.py` — `FilteredCallbackHandler(langfuse.langchain.CallbackHandler)`: override `on_chain_start` / `on_chain_end` убирает ключ `messages` из inputs/outputs LangGraph-node-spans. Без этого preview в Session view забивается накопленной историей сообщений, а дубли делают trace нечитаемым. Полный prompt/completion LLM всё равно остаётся виден в дочернем `generation` span ноды `agent`. Паттерн — из [Langfuse discussion #7801](https://github.com/orgs/langfuse/discussions/7801).
+- `tracing.py` — чистые функции над `AgentState`: `final_ai_content`, `used_tools`, `trace_tags`, `run_metadata`. Никаких вызовов клиента — runner сам решает, что писать в root span.
+- `__init__.py` — reexport вышеперечисленного.
+
+---
+
+## 3. Langfuse v4 API
+
+Используется только v4-поверхность:
+
+```python
+from langfuse import get_client, observe, propagate_attributes
+from langfuse.langchain import CallbackHandler
+```
+
+Старый v2-стиль (`langfuse.decorators`, `langfuse.callback`, `langfuse_context`) в коде запрещён.
+
+Клиент создаётся явно через `Langfuse(public_key=..., secret_key=..., host=...)` в `get_langfuse_client()`. При отсутствии ключей фабрика возвращает `None`, и весь runner работает без instrumentation.
+
+---
+
+## 4. Runner — единый root span per turn
+
+`src/agents/runner.py::run_agent` оборачивает каждый пользовательский turn одним явным root span `chefmate.run_agent`:
+
+```python
+with client.start_as_current_observation(
+    as_type="span",
+    name="chefmate.run_agent",
+    input=user_message,
+) as root:
+    with propagate_attributes(session_id=sid, tags=list(trace_tags(state, ""))):
+        out = graph.invoke(state, config={"callbacks": [handler], ...})
+
+    final_content = final_ai_content(out)
+    root.update(
+        output=final_content,
+        metadata=run_metadata(out) | {"tags": trace_tags(out, final_content)},
+    )
+    root.set_trace_io(input=user_message, output=final_content)
+```
+
+Ключевые моменты:
+- `start_as_current_observation` создаёт root наружу от `graph.invoke` — LangChain callback прикрепляет всё дерево графа как children, верхнеуровневых дубликатов LangGraph-span не возникает.
+- `propagate_attributes` внутри контекста пробрасывает `session_id` и `tags` в child-spans, которые создаёт handler.
+- `set_trace_io(input=user_message, output=final_content)` задаёт I/O на уровне trace — Session view показывает только осмысленную пару «вопрос пользователя → финальный ответ», без LangGraph-мусора.
+- При `client is None` runner делает прямой `graph.invoke(state, config={"recursion_limit": ..., "callbacks": []})` и возвращает `trace_url=None`.
+
+---
+
+## 5. Trace / span иерархия
 
 ```
 Trace (1 user turn)
-├── Span: agent_node iteration 1
-│   └── Generation: LLM call (model, prompt, completion, tokens, cost)
-├── Span: tool — search_recipes  (pure retrieval, no LLM inside)
-│   ├── Span: stage_1_hard_filter (qdrant)
-│   ├── Span: stage_2_bi_encoder (latency)
-│   ├── Span: stage_3_mmr
-│   └── Span: stage_4_cross_encoder (latency)
-├── Span: agent_node iteration 2
-│   └── Generation: LLM call
-└── Score: eval results (set post-hoc)
+└── chefmate.run_agent                      [root span, созданный runner'ом]
+    └── LangGraph                           [chain, от LangChain callback]
+        ├── agent                           [chain — ReAct-нода]
+        │   └── ChatOpenAI                  [generation: model, prompt,
+        │                                    completion, tokens, cost]
+        ├── tools                           [chain, только если были tool_calls]
+        │   ├── search_recipes              [tool span]
+        │   │   └── retrieval.pipeline      [@observe]
+        │   │       ├── retrieval.bi_encode
+        │   │       ├── retrieval.qdrant_search
+        │   │       ├── retrieval.mmr
+        │   │       └── retrieval.cross_encode
+        │   ├── update_user_card            [tool span]
+        │   └── web_search_cooking          [tool span]
+        └── finalize                        [chain — safety-check нода]
 ```
 
----
-
-## 3. Интеграция
-
-### Auto-instrumentation через LangGraph callback
-
-```python
-from langfuse.callback import CallbackHandler
-
-def langfuse_handler(session_id: str) -> CallbackHandler:
-    return CallbackHandler(
-        public_key=settings.langfuse_public_key,
-        secret_key=settings.langfuse_secret_key,
-        host=settings.langfuse_host,
-        session_id=session_id,
-        tags=["chefmate", "poc"],
-    )
-
-graph.invoke(state, config={"callbacks": [langfuse_handler(state["session_id"])]})
-```
-
-Langfuse SDK автоматически трейсит:
-
-- LLM calls (если используется `langchain-openai`)
-- LangGraph node executions (через callback hooks)
-
-### Manual instrumentation в retriever
-
-```python
-from langfuse.decorators import observe, langfuse_context
-
-@observe(name="search_recipes_pipeline")
-def search_recipes_pipeline(input: SearchRecipesInput) -> SearchRecipesOutput:
-    langfuse_context.update_current_observation(
-        input=input.model_dump(exclude={"ingredients_text"}),
-    )
-    # ... stages ...
-    langfuse_context.update_current_observation(
-        output=result.model_dump(),
-        metadata={"hard_filter_count": n_after_s1, "returned_candidates": len(result.recipes)},
-    )
-    return result
-```
+Ноды `agent` / `tools` / `finalize` и tool spans инструментируются автоматически `FilteredCallbackHandler`. Retrieval-стадии — через `@observe` (v4 decorator) в `src/retrieval/pipeline.py`.
 
 ---
 
-## 4. Что логируется
+## 6. Что кладётся на root span
 
-### Trace-level (1 user turn)
+`trace_tags(state, final_content)` — список tags (пишется и на trace через `propagate_attributes`, и в metadata root span как `metadata["tags"]` для консистентности):
 
+- Базовые: `chefmate`, `poc`.
+- `used_web_search` — если `state["web_search_calls"] > 0`.
+- `finalize_bounced` — если `state["finalize_retries"] > 0`.
+- `force_stopped` — если в финальном `AIMessage.content` найден маркер принудительной остановки (`"достигнут лимит"`, `"исчерпан"`, `"не удалось найти безопасные"`).
 
-| Поле                          | Значение                                                       |
-| ----------------------------- | -------------------------------------------------------------- |
-| `session_id`                  | UUID сессии Streamlit                                          |
-| `user_id`                     | `None` в PoC (анонимно)                                        |
-| `input`                       | Последний HumanMessage пользователя                            |
-| `output`                      | Финальный AIMessage                                            |
-| `total_cost_usd`              | Сумма по всем LLM calls                                        |
-| `total_latency_ms`            | От enter graph до exit                                         |
-| `step_count`                  | Кол-во agent_node итераций                                     |
-| `tags`                        | `["chefmate", "poc", "<env>"]`                                 |
-| `metadata.user_card_snapshot` | UserCard в момент завершения (redacted allergens если opt-out) |
+`run_metadata(state)` — операционные счётчики на root span:
 
+| Поле               | Источник                    |
+| ------------------ | --------------------------- |
+| `step_count`       | `state["step_count"]`       |
+| `cost_usd`         | `round(state["cost_usd"], 5)` |
+| `web_search_calls` | `state["web_search_calls"]` |
+| `finalize_retries` | `state["finalize_retries"]` |
+| `tools_used`       | отсортированный `set(ToolMessage.name)` |
+| `messages_total`   | `len(state["messages"])`    |
+| `session_id`       | `state["session_id"]`       |
 
-### Span (per tool call)
-
-
-| Поле             | Значение                                                                   |
-| ---------------- | -------------------------------------------------------------------------- |
-| `name`           | `tool:search_recipes`, `tool:web_search_cooking`, ...                      |
-| `input`          | Pydantic input как JSON                                                    |
-| `output`         | Pydantic output как JSON (для recipes — только ids + titles, не full text) |
-| `latency_ms`     |                                                                            |
-| `metadata.error` | Если была ошибка                                                           |
-
-
-### Generation (per LLM call)
-
-Обрабатывается автоматически OpenAI SDK + Langfuse:
-
-- `model`: `gpt-4o-mini`
-- `prompt`: список messages
-- `completion`: text + tool_calls
-- `usage`: input_tokens, output_tokens
-- `cost_usd` (автоматически из pricing table Langfuse)
-- `latency_ms`
+Trace I/O: `input = user_message`, `output = final_ai_content(state)` (последний `AIMessage` без `tool_calls`).
 
 ---
 
-## 5. Что НЕ логируется (privacy / storage)
+## 7. Automatic instrumentation (LangChain callback)
 
+`FilteredCallbackHandler` покрывает:
+- LangGraph ноды (`agent`, `tools`, `finalize`) — chain spans.
+- Tool calls через `ToolNode` — tool spans с input/output.
+- LLM calls через `ChatOpenAI` — generation spans: `model`, `prompt`, `completion`, `usage` (input/output tokens), `cost_usd` (из Langfuse pricing table), `latency_ms`.
 
-| Что                                  | Почему                                                     |
-| ------------------------------------ | ---------------------------------------------------------- |
-| Полный текст `instructions` рецептов | Раздувает traces, доступно через `recipe_id` → Qdrant      |
-| Raw embeddings                       | Бессмысленны для анализа, тяжёлые                          |
-| API keys в headers                   | `redact_secrets=True` в SDK                                |
-| `health.allergens` / `health.notes`  | Redacted по умолчанию, unredacted при opt-in checkbox в UI |
+Фильтрация: ключ `messages` выкидывается из chain-level inputs/outputs. Generation child-span ноды `agent` содержит полный prompt/completion, так что информация не теряется.
 
-
----
-
-## 6. Метрики (агрегаты для мониторинга)
-
-Langfuse dashboard собирает:
-
-
-| Метрика                               | SLO          | Alert на |
-| ------------------------------------- | ------------ | -------- |
-| P50 trace latency                     | ≤ 5s         | > 8s     |
-| P95 trace latency                     | ≤ 15s        | > 20s    |
-| Avg cost per trace                    | ≤ $0.02      | > $0.035 |
-| P95 cost per trace                    | ≤ $0.04      | > $0.05  |
-| Tool error rate                       | < 5%         | > 10%    |
-| Avg step_count                        | ≤ 5          | > 8      |
-| Force-stop rate                       | < 2%         | > 5%     |
-| Empty retrieval rate (`NoCandidates`) | < 10%        | > 20%    |
-| Web search usage rate                 | ≤ 30% traces | > 50%    |
-
-
-В PoC alerts не подключены (только dashboards). Для production — Langfuse webhooks → Slack.
+После `graph.invoke` runner читает `handler.last_trace_id` и формирует clickable URL через `client.get_trace_url(trace_id=...)` (см. `get_trace_url` в `langfuse_client.py`).
 
 ---
 
-## 7. Evals
+## 8. Retrieval-инструментация (`@observe`)
 
-### Golden dataset
+В `src/retrieval/pipeline.py` стадии обёрнуты `@observe` из `langfuse` (v4 decorator):
 
-`data/eval/golden_v1.jsonl` — 50 сценариев вида:
+| Span                        | Содержимое |
+| --------------------------- | ---------- |
+| `retrieval.pipeline`        | Parent для всех стадий; вход — bi/cross queries, HardFilter; выход — список recipe_ids + `RetrievalStats` |
+| `retrieval.bi_encode`       | Латентность энкода запроса |
+| `retrieval.qdrant_search`   | Qdrant query latency, число hits |
+| `retrieval.mmr`             | MMR selection latency |
+| `retrieval.cross_encode`    | Cross-encoder scoring latency |
 
-```json
-{
-  "scenario_id": "s_0001",
-  "user_card_input": {
-    "health": {"allergens": ["gluten"]},
-    "cooking": {"time_min": 30, "equipment": ["skillet"]},
-    "servings": 2,
-    "available_ingredients": ["chicken", "rice", "onion"]
-  },
-  "user_messages": ["Что приготовить на ужин?"],
-  "expected_recipe_ids_any_of": ["r_0042", "r_0128", "r_0201"],
-  "must_not_contain_allergen": "gluten",
-  "tags": ["happy_path", "gluten_free"]
-}
-```
-
-### Eval runner
-
-`scripts/eval.py`:
-
-1. Для каждого scenario — запустить graph
-2. Собрать:
-  - `recall@3`: intersection(returned_recipe_ids, expected_ids) / min(3, len(expected))
-  - `constraint_compliance`: 0/1 (любой рецепт содержит allergen → fail)
-  - `ingredient_utilization`: avg доля user ingredients в returned recipes
-  - `latency_p50`, `latency_p95`
-  - `cost_p50`
-3. Залить scores обратно в Langfuse: `langfuse.score(trace_id=..., name="recall@3", value=...)`
-
-### Run регулярно
-
-- Перед изменениями промтов/моделей — baseline
-- После — сравнение с baseline в Langfuse UI
-
-### Manual eval
-
-- 50 сценариев проходятся асессором (команда или сам автор) — оценка релевантности и качества объяснений
-- Результаты записываются в Langfuse как scores с именем `human_relevance`, `human_explanation_quality`
+Без Langfuse-клиента `@observe` — no-op.
 
 ---
 
-## 8. Логирование в stdout (для локальной отладки)
+## 9. Логирование stdout
 
-В дополнение к Langfuse — structlog в stdout:
+Stdlib `logging.getLogger(__name__)` во всех модулях observability и runner. Формат — дефолтный logging, никакого structlog. Ключевые события:
 
-```python
-import structlog
-logger = structlog.get_logger()
+- `runner`: `log.info("langfuse trace: %s", url)` после invoke (если trace_url есть).
+- `langfuse_client`: `log.debug("langfuse disabled (missing keys)")`, `log.warning("langfuse trace url resolution failed: %s", e)`.
+- Retrieval: предупреждения о soft-fallback и ошибках Qdrant живут в `src/retrieval/pipeline.py`.
 
-logger.info("agent_node.enter", session_id=sid, step=step_count, cost=cost_acc)
-logger.info("tool_call", tool="search_recipes", args_truncated=str(args)[:200])
-logger.warning("retriever.too_restrictive", hard_filter_count=n, user_card_missing=missing)
-logger.error("llm_call.failed", model="gpt-4o-mini", attempt=2, error=str(e))
-```
+Stdout-лог нужен для локальной разработки и для случаев, когда Langfuse недоступен.
 
-Формат — JSON в production, console-friendly в dev. Полезно когда Langfuse недоступен или нужно быстро посмотреть.
+---
+
+## 10. Что НЕ логируется
+
+| Что                                  | Почему                                                  |
+| ------------------------------------ | ------------------------------------------------------- |
+| Полный массив `state["messages"]` в chain span preview | Отфильтровано `FilteredCallbackHandler` (дубли в Session view). Полный prompt виден в generation span. |
+| Полный текст `instructions` рецептов | Раздувает traces; доступно по `recipe_id` → Qdrant      |
+| Raw embeddings                       | Тяжёлые и бессмысленные для анализа                     |
+| API keys в headers                   | `redact_secrets=True` в Langfuse SDK (default)          |
+
+Redaction allergens / health notes на PoC не реализован — при необходимости будет добавлен в `FilteredCallbackHandler`.
+
+---
+
+## 11. Настройки (`src/config/settings.py`)
+
+Все поля уже есть в `Settings`:
+
+| Env                      | Поле                     | Default                        |
+| ------------------------ | ------------------------ | ------------------------------ |
+| `LANGFUSE_PUBLIC_KEY`    | `langfuse_public_key`    | `None`                         |
+| `LANGFUSE_SECRET_KEY`    | `langfuse_secret_key`    | `None`                         |
+| `LANGFUSE_HOST`          | `langfuse_host`          | `https://cloud.langfuse.com`   |
+
+Self-hosted Langfuse (Docker) в PoC не используется: cloud-only, host зафиксирован на `cloud.langfuse.com`. Self-host поднимается одной переменной `LANGFUSE_HOST=http://localhost:3000`, но это не входит в текущий `docker-compose.yml`.
+
+---
+
+## 12. Дашборд и SLO
+
+Метрики собираются и фильтруются в Langfuse UI поверх tags / metadata. В коде alerting не реализован.
+
+| Метрика                       | Источник                                  | SLO      |
+| ----------------------------- | ----------------------------------------- | -------- |
+| P50 / P95 trace latency       | auto                                      | ≤ 5s / ≤ 15s |
+| Avg / P95 cost per trace      | auto (from LLM generations)               | ≤ $0.02 / ≤ $0.04 |
+| Avg `step_count`              | metadata                                  | ≤ 5      |
+| `force_stopped` rate          | tag `force_stopped`                       | < 2%     |
+| `finalize_bounce_rate`        | tag `finalize_bounced` / metadata `finalize_retries` | < 5% |
+| `low_confidence_rate`         | (future) tag `low_confidence` из `RetrievalStats.low_confidence` | < 15% |
+| Web search usage rate         | tag `used_web_search` / metadata `web_search_calls` | ≤ 30% |
+| Tool error rate               | span status                               | < 5%     |
+
+---
+
+## 13. Evals (отдельно от Langfuse)
+
+Retrieval-eval лежит в `tests/eval/retrieval.py` и пишет результаты в JSON под `tests/eval_results/`. Post-hoc upload scores через `langfuse.score(...)` в PoC не используется — если потребуется, добавится как отдельный шаг runner'а eval'ов.
+
+---
 
 ## Связь с другими документами
-
-- Что логируется по данным — [../diagrams/data-flow.md](../diagrams/data-flow.md)
-- Privacy policy — [../governance.md](../governance.md)
-- Serving (Langfuse Docker setup) — [serving.md](serving.md)
-- Orchestrator (интеграция callbacks) — [orchestrator.md](orchestrator.md)
-
+- Orchestrator (где встраиваются callbacks) — [orchestrator.md](orchestrator.md)
+- Retriever (spans стадий) — [retriever.md](retriever.md)
+- Governance / privacy — [../governance.md](../governance.md)

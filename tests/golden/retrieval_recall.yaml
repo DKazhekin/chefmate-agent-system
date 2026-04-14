@@ -1,0 +1,388 @@
+version: 1
+description: |
+  Synthetic recall eval. For each case the target recipe_id must appear
+  in retrieval top-5 when queried with `intent` + `user_card`.
+cases:
+  - id: R001
+    target_recipe_id: "3eb070e1b37c4f4c"
+    target_title: "Гороховые оладьи с кабачком (по мотивам пудлы)"
+    intent: "хочу постное индийское блюдо из жёлтого гороха и цукини на сковороде"
+    user_card:
+      available_ingredients: ["горох желтый колотый", "маленькие кабачки", "чеснок", "куркума"]
+      cooking_capacity:
+        max_time_min: 45
+        available_equipment: ["stove"]
+      meal_context: "обед в пост"
+    notes: "индийский вайб + горох + цукини + пост → bi-encoder вытянет пудлу"
+
+  - id: R002
+    target_recipe_id: "d1d2ba19bdbe6371"
+    target_title: "Песочный пирог с замороженными ягодами"
+    intent: "сладкая выпечка из морозилки со смородиной и вишней к чаю"
+    user_card:
+      available_ingredients: ["смородина замороженная", "вишня замороженная", "мука пшеничная", "масло сливочное"]
+      health_restrictions:
+        allergens_excluded: []
+        dietary_required: ["vegetarian"]
+      cooking_capacity:
+        max_time_min: 90
+        available_equipment: ["oven"]
+      meal_context: "домашнее чаепитие"
+    notes: "ягодная выпечка в духовке + vegetarian маркер — совпадает с тегами target"
+
+  - id: R003
+    target_recipe_id: "4032d9435f3cb361"
+    target_title: "Салат Цезарь с индейкой"
+    intent: "хочу классический хрустящий салат с курицей или птицей, пармезаном и сухариками"
+    user_card:
+      available_ingredients: ["салат романо", "хлеб пшеничный", "сыр пармезан", "яйцо куриное"]
+      cooking_capacity:
+        max_time_min: 30
+        available_equipment: ["stove"]
+      meal_context: "лёгкий ужин"
+    notes: "ключевые маркеры пармезан + романо + сухарики → близко к Цезарю"
+
+  - id: R004
+    target_recipe_id: "0d024aa1f40e27c3"
+    target_title: "Салат с черносливом и грецкими орехами"
+    intent: "полезная постная закуска из свеклы и сухофруктов с ореховой ноткой"
+    user_card:
+      available_ingredients: ["свекла", "апельсин", "мед"]
+      health_restrictions:
+        allergens_excluded: []
+        dietary_required: ["vegetarian"]
+      cooking_capacity:
+        max_time_min: 30
+      meal_context: "перекус в пост"
+    notes: "свекла + сухофрукты + vegetarian — target содержит тег vegetarian"
+
+  - id: R005
+    target_recipe_id: "12d616be1234e606"
+    target_title: "Апельсиновый коктейль с ликером"
+    intent: "хочется цитрусового освежающего напитка с алкоголем для романтического вечера"
+    user_card:
+      available_ingredients: ["апельсин", "вода газированная", "мороженое пломбир"]
+      cooking_capacity:
+        max_time_min: 20
+      meal_context: "вечерний аперитив"
+    notes: "цитрус + напиток + алкоголь → semantic match без дословного title"
+
+  - id: R006
+    target_recipe_id: "3bbeb3ff4ae74a7d"
+    target_title: "Вегетарианский бургер с тыквой"
+    intent: "без мяса, но сытное горячее в булочке с моцареллой и песто"
+    user_card:
+      available_ingredients: ["тыквы", "булочки для бургеров", "шарик моцареллы", "песто из базилика"]
+      health_restrictions:
+        allergens_excluded: []
+        dietary_required: ["vegetarian"]
+      cooking_capacity:
+        max_time_min: 60
+        available_equipment: ["stove"]
+      meal_context: "ужин для компании"
+    notes: "булочка + моцарелла + тыква + vegetarian — прямой путь к target"
+
+  - id: R007
+    target_recipe_id: "b0d5b2e2e02131ec"
+    target_title: "Малиново-фисташковое буше"
+    intent: "хочу нежное зелёное пирожное с малиной и ореховым кремом из пасты, красиво в разрезе"
+    user_card:
+      available_ingredients: ["фисташковая паста", "мука", "сахар", "разрыхлитель"]
+      cooking_capacity:
+        max_time_min: 150
+        available_equipment: ["oven"]
+      meal_context: "десерт для гостей"
+    notes: "малина + фисташка + пирожное → semantic; title 'буше' не лежит в intent"
+
+  - id: R008
+    target_recipe_id: "9d501752cb41f952"
+    target_title: "Тыква в медовом сиропе"
+    intent: "турецкая сладость из осеннего овоща с мёдом и гвоздикой"
+    user_card:
+      available_ingredients: ["тыква", "мед", "гвоздика", "сахар-песок"]
+      cooking_capacity:
+        max_time_min: 75
+      meal_context: "восточный десерт"
+    notes: "турецкий + мёд + гвоздика → Bal kabağı tatlısı семантика"
+
+  - id: R009
+    target_recipe_id: "dc4c10f0c42cedb6"
+    target_title: "Моле \"Колорадито\""
+    intent: "мексиканский пряный шоколадный соус с чили и специями для курицы"
+    user_card:
+      available_ingredients: ["перцев чили «анчо»", "порошка какао", "чеснока", "палочки корицы"]
+      cooking_capacity:
+        max_time_min: 90
+        available_equipment: ["stove", "blender"]
+      meal_context: "мексиканский ужин"
+    notes: "мексика + какао + чили + соус = классическое моле"
+
+  - id: R010
+    target_recipe_id: "7acc0bf2489ce298"
+    target_title: "Свекольный чизкейк с сельдью"
+    intent: "необычная закуска на праздничный стол из сёмги-или-селёдки со свеклой вместо селёдки под шубой"
+    user_card:
+      available_ingredients: ["вареной свеклы", "филе сельди", "сливочного сыра", "сметаны"]
+      cooking_capacity:
+        max_time_min: 45
+        available_equipment: ["blender"]
+      meal_context: "новогодний стол"
+    notes: "свекла + сельдь + чизкейк-формат на праздник → target"
+
+  - id: R011
+    target_recipe_id: "1b5eb97228ba1750"
+    target_title: "Варенье из сливы без косточек"
+    intent: "заготовка на зиму из фиолетовых фруктов с пряностями, хочу сделать джем"
+    user_card:
+      available_ingredients: ["слива", "сахар-песок", "бадьян", "корица"]
+      cooking_capacity:
+        max_time_min: 900
+    notes: "заготовка + слива + пряности → target длинное по времени, 900 мин даёт запас"
+
+  - id: R012
+    target_recipe_id: "295e1896259fb93d"
+    target_title: "Салат из ягненка в азиатском стиле"
+    intent: "экзотичный салат с бараниной, кокосом и острым чили в восточном духе"
+    user_card:
+      available_ingredients: ["баранина жареная", "кокосовый орех", "перец чили красный", "лаймовый сок"]
+      cooking_capacity:
+        max_time_min: 45
+      meal_context: "ужин с азиатскими нотами"
+    notes: "баранина + кокос + лайм + чили = southeast asia vibe"
+
+  - id: R013
+    target_recipe_id: "57a055a1e7fd3ecb"
+    target_title: "Нежный паштет из говяжьей печени"
+    intent: "домашняя мясная намазка из субпродуктов на бутерброды"
+    user_card:
+      available_ingredients: ["говяжья печень", "морковь", "лук репчатый", "масло сливочное"]
+      cooking_capacity:
+        max_time_min: 75
+        available_equipment: ["stove"]
+      meal_context: "завтрак всей семьёй"
+    notes: "субпродукты + намазка + сливочное масло → гладкий паштет"
+
+  - id: R014
+    target_recipe_id: "f9d8b78a489954bb"
+    target_title: "Винный соус с тархуном"
+    intent: "ароматная подливка из белого вина и эстрагона к рыбе или белому мясу"
+    user_card:
+      available_ingredients: ["сухого белого вина", "сливочного масла", "чеснока"]
+      cooking_capacity:
+        max_time_min: 25
+        available_equipment: ["stove"]
+      meal_context: "подача к ужину"
+    notes: "белое вино + эстрагон + подливка → target"
+
+  - id: R015
+    target_recipe_id: "9b6e32c27e97991b"
+    target_title: "Самый быстрый салат Мимоза с сайрой"
+    intent: "экспресс-салат с рыбной консервой, яйцом и сыром к приходу гостей"
+    user_card:
+      available_ingredients: ["сайра консервированная", "яйцо куриное", "сыр твердый", "майонез провансаль"]
+      health_restrictions:
+        allergens_excluded: []
+        dietary_required: ["vegetarian"]
+      cooking_capacity:
+        max_time_min: 30
+        available_equipment: ["stove"]
+      meal_context: "внезапные гости"
+    notes: "рыбная консерва + быстро + яйцо + сыр → классическая Мимоза"
+
+  - id: R016
+    target_recipe_id: "e7a37b7da66fdda7"
+    target_title: "Шарлотка с яблоками и манкой"
+    intent: "простой домашний пирог из духовки с зелёными фруктами и крупой"
+    user_card:
+      available_ingredients: ["яблоко зелёное/семеренко", "сметана %", "манная крупа", "мука пшеничная"]
+      health_restrictions:
+        allergens_excluded: []
+        dietary_required: ["vegetarian"]
+      cooking_capacity:
+        max_time_min: 45
+        available_equipment: ["oven"]
+      meal_context: "к чаю"
+    notes: "яблочный пирог + манка + духовка + vegetarian → target"
+
+  - id: R017
+    target_recipe_id: "26917a65f50c0d91"
+    target_title: "Классическое какао"
+    intent: "детский горячий шоколадный напиток на молоке, как в садике"
+    user_card:
+      available_ingredients: ["молоко", "какао-порошок", "сахар-песок"]
+      cooking_capacity:
+        max_time_min: 20
+        available_equipment: ["stove"]
+      meal_context: "завтрак"
+    notes: "какао на молоке + детство → target"
+
+  - id: R018
+    target_recipe_id: "d62ff0b95e7da484"
+    target_title: "Салат Любовница"
+    intent: "пикантный салат со свеклой, морковью, орехами и черносливом с пряным чесноком"
+    user_card:
+      available_ingredients: ["свекла", "морковь", "чернослив", "грецкий орех", "чеснок"]
+      cooking_capacity:
+        max_time_min: 30
+        available_equipment: ["oven"]
+      meal_context: "праздничный ужин"
+    notes: "свекла + морковь + чернослив + чеснок → классический состав Любовницы"
+
+  - id: R019
+    target_recipe_id: "395ebc5ca051ee08"
+    target_title: "Рыбные котлеты из лосося по-тайски"
+    intent: "острые биточки из красной рыбы в тайском стиле с имбирём и соевым соусом"
+    user_card:
+      available_ingredients: ["филе лосося", "имбирь", "соус соевый", "соус чили сладкий"]
+      health_restrictions:
+        allergens_excluded: []
+        dietary_required: ["pescatarian"]
+      cooking_capacity:
+        max_time_min: 45
+        available_equipment: ["stove", "blender"]
+      meal_context: "ужин в азиатском стиле"
+    notes: "лосось + тайский + соевый + имбирь + pescatarian → прямое попадание"
+
+  - id: R020
+    target_recipe_id: "6d7b66843238851b"
+    target_title: "Рубленые котлеты из индейки на сковороде"
+    intent: "сочные мясные биточки из птицы для семейного обеда"
+    user_card:
+      available_ingredients: ["индейка", "лук репчатый", "яйцо куриное", "мука пшеничная"]
+      cooking_capacity:
+        max_time_min: 75
+        available_equipment: ["stove"]
+      meal_context: "обед для семьи"
+    notes: "биточки + индейка + сковорода → target"
+
+  - id: R021
+    target_recipe_id: "04e1f92774a8152c"
+    target_title: "Морковный торт с тыквой"
+    intent: "осенний пряный десерт с оранжевыми овощами и орехами, влажный бисквит"
+    user_card:
+      available_ingredients: ["морковь", "тыква", "корица молотая", "грецкий орех", "сыр творожный"]
+      health_restrictions:
+        allergens_excluded: []
+        dietary_required: ["vegetarian"]
+      cooking_capacity:
+        max_time_min: 120
+        available_equipment: ["mixer"]
+      meal_context: "осеннее чаепитие"
+    notes: "морковь + тыква + корица + орехи + vegetarian → target"
+
+  - id: R022
+    target_recipe_id: "86cced085946a44c"
+    target_title: "Отбивные куриные сердечки"
+    intent: "жареные потроха птицы в панировке как закуска к пиву"
+    user_card:
+      available_ingredients: ["сердечки куриные", "яйцо", "сухари панировочные", "мука"]
+      cooking_capacity:
+        max_time_min: 45
+        available_equipment: ["stove"]
+      meal_context: "закуска с друзьями"
+    notes: "куриные потроха + панировка + сковорода → target"
+
+  - id: R023
+    target_recipe_id: "237aeebb136f6990"
+    target_title: "Торт Графские развалины в домашних условиях"
+    intent: "советский бисквитный десерт с шоколадом и сметанным кремом"
+    user_card:
+      available_ingredients: ["яйцо куриное", "сметана %", "мука пшеничная", "какао-порошок"]
+      health_restrictions:
+        allergens_excluded: []
+        dietary_required: ["vegetarian"]
+      cooking_capacity:
+        max_time_min: 90
+        available_equipment: ["oven", "mixer"]
+      meal_context: "юбилей"
+    notes: "советский + бисквит + сметана + какао → Графские развалины"
+
+  - id: R024
+    target_recipe_id: "b2a3444b41efe2dc"
+    target_title: "Салат с жареным картофелем и яйцом-пашот"
+    intent: "тёплый сытный ланч с молодой картошкой и огурцом под горчичной заправкой"
+    user_card:
+      available_ingredients: ["средние молодые картофелины", "длинноплодных огурца", "стеблей зеленого лука", "горчицы с зернышками"]
+      health_restrictions:
+        allergens_excluded: []
+        dietary_required: ["vegetarian"]
+      cooking_capacity:
+        max_time_min: 50
+        available_equipment: ["stove"]
+      meal_context: "тёплый ланч"
+    notes: "тёплый + картошка + огурец + горчица + vegetarian → target"
+
+  - id: R025
+    target_recipe_id: "45bec6c818120f20"
+    target_title: "Студень из свинины"
+    intent: "традиционная русская холодная мясная заливка к рождественскому столу"
+    user_card:
+      available_ingredients: ["свиные ноги", "говяжий хвост", "морковь", "желатин листовой"]
+      cooking_capacity:
+        max_time_min: 120
+        available_equipment: ["stove"]
+      meal_context: "рождественский ужин"
+    notes: "русская + холодная заливка из мяса → target"
+
+  - id: R026
+    target_recipe_id: "6a56a343da32063a"
+    target_title: "Торт Санчо-панчо с персиками"
+    intent: "домашний бисквитный десерт с карамельными фруктами и шоколадом"
+    user_card:
+      available_ingredients: ["персик", "шоколад", "сметана", "мука пшеничная"]
+      health_restrictions:
+        allergens_excluded: []
+        dietary_required: ["vegetarian"]
+      cooking_capacity:
+        max_time_min: 90
+        available_equipment: ["stove"]
+      meal_context: "десерт к празднику"
+    notes: "бисквит + персики + шоколад + сметанный крем → target"
+
+  - id: R027
+    target_recipe_id: "9e894258f41f2b88"
+    target_title: "Марокканские роллы с кускусом и бараниной"
+    intent: "североафриканская закуска из теста фило с ягнятиной и пряностями"
+    user_card:
+      available_ingredients: ["&nbsp;кускуса", "&nbsp;жареной или запеченной баранины", "листов теста фило", "миндальных лепестков"]
+      cooking_capacity:
+        max_time_min: 90
+        available_equipment: ["stove"]
+      meal_context: "званый ужин"
+    notes: "фило + кускус + баранина + харисса → Марокко"
+
+  - id: R028
+    target_recipe_id: "2c10f5fffc802e3b"
+    target_title: "Карри из баранины"
+    intent: "индийское тушёное мясо в соусе со специями гарам масала и куркумой"
+    user_card:
+      available_ingredients: ["зеленых перца чили", "молотой куркумы", "смеси специй гарам масала"]
+      cooking_capacity:
+        max_time_min: 150
+        available_equipment: ["stove"]
+      meal_context: "индийский ужин"
+    notes: "индия + гарам масала + баранина + куркума → target"
+
+  - id: R029
+    target_recipe_id: "2c265fe91b4911ee"
+    target_title: "Запечённая говядина с горчицей"
+    intent: "диетическое мясо в духовке с мёдом и итальянскими травами"
+    user_card:
+      available_ingredients: ["говядина", "горчица", "мёд", "травы итальянские"]
+      cooking_capacity:
+        max_time_min: 120
+        available_equipment: ["oven"]
+      meal_context: "ужин без лишних калорий"
+    notes: "говядина + духовка + мёд + горчица + травы → target"
+
+  - id: R030
+    target_recipe_id: "1e08ca6a6d71735c"
+    target_title: "Бутерброды со шпротами и огурцом"
+    intent: "быстрая закуска на ржаном хлебе с рыбными консервами к приходу гостей"
+    user_card:
+      available_ingredients: ["шпроты", "хлеб ржаной формовой", "огурец солёный", "сыр твердый"]
+      cooking_capacity:
+        max_time_min: 30
+        available_equipment: ["oven"]
+      meal_context: "внезапные гости"
+    notes: "ржаной хлеб + шпроты + огурец → классический бутерброд"

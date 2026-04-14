@@ -1,0 +1,627 @@
+{
+  "input": 22008,
+  "selected": 7000,
+  "target": 7000,
+  "strata_total": 154,
+  "strata_taken_whole": 113,
+  "uncategorized_cap_frac": 0.05,
+  "small_stratum_keep_all": 20,
+  "per_stratum": {
+    "Второе блюдо": {
+      "available": 6504,
+      "selected": 1953
+    },
+    "Выпечка": {
+      "available": 4210,
+      "selected": 1264
+    },
+    "Закуска": {
+      "available": 2014,
+      "selected": 605
+    },
+    "Салат (блюдо)": {
+      "available": 1701,
+      "selected": 511
+    },
+    "Десерт": {
+      "available": 1523,
+      "selected": 457
+    },
+    "рецепт": {
+      "available": 1308,
+      "selected": 393
+    },
+    "Суп": {
+      "available": 934,
+      "selected": 280
+    },
+    "Заготовка": {
+      "available": 466,
+      "selected": 140
+    },
+    "Напиток": {
+      "available": 366,
+      "selected": 110
+    },
+    "Блины": {
+      "available": 359,
+      "selected": 108
+    },
+    "Основное блюдо": {
+      "available": 321,
+      "selected": 96
+    },
+    "Коктейли алкогольные": {
+      "available": 168,
+      "selected": 50
+    },
+    "Блюдо из яиц": {
+      "available": 160,
+      "selected": 48
+    },
+    "Блюдо из теста": {
+      "available": 152,
+      "selected": 46
+    },
+    "Булочки": {
+      "available": 127,
+      "selected": 38
+    },
+    "Варенье (блюдо)": {
+      "available": 125,
+      "selected": 38
+    },
+    "Бутерброд": {
+      "available": 92,
+      "selected": 28
+    },
+    "Горячие закуски": {
+      "available": 69,
+      "selected": 21
+    },
+    "Борщ": {
+      "available": 63,
+      "selected": 19
+    },
+    "Первое блюдо": {
+      "available": 53,
+      "selected": 16
+    },
+    "Безалкогольные коктейли": {
+      "available": 51,
+      "selected": 15
+    },
+    "Кофе (блюдо)": {
+      "available": 51,
+      "selected": 15
+    },
+    "Вафли (блюдо)": {
+      "available": 49,
+      "selected": 15
+    },
+    "Соус/заправка": {
+      "available": 46,
+      "selected": 14
+    },
+    "Крем-суп": {
+      "available": 45,
+      "selected": 14
+    },
+    "Бургер": {
+      "available": 44,
+      "selected": 13
+    },
+    "Окрошка": {
+      "available": 44,
+      "selected": 13
+    },
+    "Джем (блюдо)": {
+      "available": 43,
+      "selected": 13
+    },
+    "Лимонад (блюдо)": {
+      "available": 40,
+      "selected": 12
+    },
+    "Компоты": {
+      "available": 34,
+      "selected": 10
+    },
+    "Салатная заправка": {
+      "available": 31,
+      "selected": 9
+    },
+    "Бульон": {
+      "available": 31,
+      "selected": 9
+    },
+    "Ватрушки": {
+      "available": 30,
+      "selected": 9
+    },
+    "Солянка": {
+      "available": 28,
+      "selected": 8
+    },
+    "Вареники": {
+      "available": 26,
+      "selected": 8
+    },
+    "Гаспачо": {
+      "available": 26,
+      "selected": 8
+    },
+    "Лапша (блюдо)": {
+      "available": 26,
+      "selected": 8
+    },
+    "Брауни": {
+      "available": 25,
+      "selected": 7
+    },
+    "Рассольник": {
+      "available": 22,
+      "selected": 7
+    },
+    "Икра овощная": {
+      "available": 21,
+      "selected": 6
+    },
+    "Бисквит": {
+      "available": 20,
+      "selected": 6
+    },
+    "Винегрет": {
+      "available": 19,
+      "selected": 19
+    },
+    "Гарнир": {
+      "available": 19,
+      "selected": 19
+    },
+    "Крем": {
+      "available": 18,
+      "selected": 18
+    },
+    "Безе": {
+      "available": 18,
+      "selected": 18
+    },
+    "Глинтвейн": {
+      "available": 17,
+      "selected": 17
+    },
+    "Буженина (блюдо)": {
+      "available": 17,
+      "selected": 17
+    },
+    "Аджика": {
+      "available": 17,
+      "selected": 17
+    },
+    "Свекольник": {
+      "available": 17,
+      "selected": 17
+    },
+    "Кисель": {
+      "available": 16,
+      "selected": 16
+    },
+    "Гренки (блюдо)": {
+      "available": 14,
+      "selected": 14
+    },
+    "Квас (блюдо)": {
+      "available": 14,
+      "selected": 14
+    },
+    "Биточки": {
+      "available": 13,
+      "selected": 13
+    },
+    "Бефстроганов": {
+      "available": 13,
+      "selected": 13
+    },
+    "Минестроне": {
+      "available": 13,
+      "selected": 13
+    },
+    "Морс": {
+      "available": 12,
+      "selected": 12
+    },
+    "Бискотти": {
+      "available": 12,
+      "selected": 12
+    },
+    "Запеканка": {
+      "available": 11,
+      "selected": 11
+    },
+    "Лагман": {
+      "available": 11,
+      "selected": 11
+    },
+    "Сладкий суп": {
+      "available": 11,
+      "selected": 11
+    },
+    "Горячий шоколад": {
+      "available": 11,
+      "selected": 11
+    },
+    "Напитки безалкогольные": {
+      "available": 11,
+      "selected": 11
+    },
+    "Маринад": {
+      "available": 10,
+      "selected": 10
+    },
+    "Бифштекс": {
+      "available": 10,
+      "selected": 10
+    },
+    "Глазурь": {
+      "available": 9,
+      "selected": 9
+    },
+    "Блинчики тонкие": {
+      "available": 8,
+      "selected": 8
+    },
+    "Домашний ликер": {
+      "available": 8,
+      "selected": 8
+    },
+    "Аджапсандал": {
+      "available": 8,
+      "selected": 8
+    },
+    "Пирог": {
+      "available": 7,
+      "selected": 7
+    },
+    "Бигус": {
+      "available": 7,
+      "selected": 7
+    },
+    "Беляши": {
+      "available": 7,
+      "selected": 7
+    },
+    "Изделие из теста": {
+      "available": 7,
+      "selected": 7
+    },
+    "Бешбармак": {
+      "available": 6,
+      "selected": 6
+    },
+    "Котлеты": {
+      "available": 6,
+      "selected": 6
+    },
+    "Клецки": {
+      "available": 6,
+      "selected": 6
+    },
+    "Ботвинья": {
+      "available": 6,
+      "selected": 6
+    },
+    "Бездрожжевое тесто": {
+      "available": 6,
+      "selected": 6
+    },
+    "Гуакамоле": {
+      "available": 6,
+      "selected": 6
+    },
+    "Гранита": {
+      "available": 5,
+      "selected": 5
+    },
+    "Роллы": {
+      "available": 5,
+      "selected": 5
+    },
+    "Баница": {
+      "available": 5,
+      "selected": 5
+    },
+    "Буйабес": {
+      "available": 5,
+      "selected": 5
+    },
+    "Бисквитное тесто": {
+      "available": 5,
+      "selected": 5
+    },
+    "Мисо": {
+      "available": 4,
+      "selected": 4
+    },
+    "Айнтопф": {
+      "available": 4,
+      "selected": 4
+    },
+    "Каша": {
+      "available": 4,
+      "selected": 4
+    },
+    "Украшение блюда": {
+      "available": 4,
+      "selected": 4
+    },
+    "Тесто (блюдо)": {
+      "available": 4,
+      "selected": 4
+    },
+    "Вертута": {
+      "available": 4,
+      "selected": 4
+    },
+    "Наливка": {
+      "available": 3,
+      "selected": 3
+    },
+    "Паста/Макароны": {
+      "available": 3,
+      "selected": 3
+    },
+    "Бланманже": {
+      "available": 3,
+      "selected": 3
+    },
+    "Гоголь-моголь": {
+      "available": 3,
+      "selected": 3
+    },
+    "Ачма": {
+      "available": 3,
+      "selected": 3
+    },
+    "Оладьи": {
+      "available": 3,
+      "selected": 3
+    },
+    "Торт": {
+      "available": 3,
+      "selected": 3
+    },
+    "Чизкейк": {
+      "available": 2,
+      "selected": 2
+    },
+    "Лазанья": {
+      "available": 2,
+      "selected": 2
+    },
+    "Какао (блюдо)": {
+      "available": 2,
+      "selected": 2
+    },
+    "Крамбл": {
+      "available": 2,
+      "selected": 2
+    },
+    "Пельменное тесто": {
+      "available": 2,
+      "selected": 2
+    },
+    "Голубцы": {
+      "available": 2,
+      "selected": 2
+    },
+    "Холодец": {
+      "available": 2,
+      "selected": 2
+    },
+    "Мохито": {
+      "available": 2,
+      "selected": 2
+    },
+    "Дрожжевое тесто": {
+      "available": 2,
+      "selected": 2
+    },
+    "Бабка": {
+      "available": 2,
+      "selected": 2
+    },
+    "Грог": {
+      "available": 2,
+      "selected": 2
+    },
+    "Яичница": {
+      "available": 1,
+      "selected": 1
+    },
+    "Волованы": {
+      "available": 1,
+      "selected": 1
+    },
+    "Гратен": {
+      "available": 1,
+      "selected": 1
+    },
+    "Суп-пюре": {
+      "available": 1,
+      "selected": 1
+    },
+    "Мороженое": {
+      "available": 1,
+      "selected": 1
+    },
+    "Рататуй": {
+      "available": 1,
+      "selected": 1
+    },
+    "Холодный суп": {
+      "available": 1,
+      "selected": 1
+    },
+    "Начинка для блинов": {
+      "available": 1,
+      "selected": 1
+    },
+    "Песочное тесто": {
+      "available": 1,
+      "selected": 1
+    },
+    "Печенье": {
+      "available": 1,
+      "selected": 1
+    },
+    "Домашние молочные продукты": {
+      "available": 1,
+      "selected": 1
+    },
+    "Кексы": {
+      "available": 1,
+      "selected": 1
+    },
+    "Соус для рыбы": {
+      "available": 1,
+      "selected": 1
+    },
+    "Булочки Синнабон": {
+      "available": 1,
+      "selected": 1
+    },
+    "Манты": {
+      "available": 1,
+      "selected": 1
+    },
+    "Айран (блюдо)": {
+      "available": 1,
+      "selected": 1
+    },
+    "Торт блинный": {
+      "available": 1,
+      "selected": 1
+    },
+    "Антрекот (блюдо)": {
+      "available": 1,
+      "selected": 1
+    },
+    "Бастурма": {
+      "available": 1,
+      "selected": 1
+    },
+    "Заливное": {
+      "available": 1,
+      "selected": 1
+    },
+    "Панна-котта": {
+      "available": 1,
+      "selected": 1
+    },
+    "Бризоль": {
+      "available": 1,
+      "selected": 1
+    },
+    "Горячие бутерброды": {
+      "available": 1,
+      "selected": 1
+    },
+    "Лечо": {
+      "available": 1,
+      "selected": 1
+    },
+    "Ганаш": {
+      "available": 1,
+      "selected": 1
+    },
+    "Драники": {
+      "available": 1,
+      "selected": 1
+    },
+    "Хумус": {
+      "available": 1,
+      "selected": 1
+    },
+    "Блины с припеком": {
+      "available": 1,
+      "selected": 1
+    },
+    "Начинка для пирожков": {
+      "available": 1,
+      "selected": 1
+    },
+    "Биск": {
+      "available": 1,
+      "selected": 1
+    },
+    "Мясо по-французски": {
+      "available": 1,
+      "selected": 1
+    },
+    "Омлет": {
+      "available": 1,
+      "selected": 1
+    },
+    "Пирожок": {
+      "available": 1,
+      "selected": 1
+    },
+    "Заварное тесто": {
+      "available": 1,
+      "selected": 1
+    },
+    "Яйца кокот": {
+      "available": 1,
+      "selected": 1
+    },
+    "Миндальное печенье": {
+      "available": 1,
+      "selected": 1
+    },
+    "Плов": {
+      "available": 1,
+      "selected": 1
+    },
+    "Шурпа": {
+      "available": 1,
+      "selected": 1
+    },
+    "Баурсаки": {
+      "available": 1,
+      "selected": 1
+    },
+    "Лепешки": {
+      "available": 1,
+      "selected": 1
+    },
+    "Простокваша (блюдо)": {
+      "available": 1,
+      "selected": 1
+    },
+    "Пицца": {
+      "available": 1,
+      "selected": 1
+    },
+    "Зразы": {
+      "available": 1,
+      "selected": 1
+    },
+    "Вафельные трубочки": {
+      "available": 1,
+      "selected": 1
+    },
+    "Открытый пирог": {
+      "available": 1,
+      "selected": 1
+    },
+    "Гороховый суп": {
+      "available": 1,
+      "selected": 1
+    },
+    "Соус для мяса": {
+      "available": 1,
+      "selected": 1
+    }
+  }
+}

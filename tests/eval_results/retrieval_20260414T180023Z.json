@@ -1,0 +1,674 @@
+{
+  "timestamp": "20260414T180023Z",
+  "k": 5,
+  "summary": {
+    "n_recall": 30,
+    "n_property": 15,
+    "recall": {
+      "recall@5": 0.7,
+      "mrr": 0.5003174603174603,
+      "ndcg@5": 0.5470190607173457
+    },
+    "property": {
+      "allergen_leak_rate": 0.0,
+      "dietary_compliance_rate": 0.8380952380952381,
+      "time_compliance_rate": 1.0,
+      "equipment_compliance_rate": 1.0
+    },
+    "latency_ms": {
+      "p50": 172.6,
+      "p95": 206.9,
+      "max": 422.8
+    },
+    "failures": []
+  },
+  "recall": [
+    {
+      "id": "R001",
+      "target": "3eb070e1b37c4f4c",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "ndcg_at_k": 0.6309297535714575,
+      "top_ids": [
+        "744bc5e4e9067ef2",
+        "3eb070e1b37c4f4c",
+        "b14a450bf1ff2566",
+        "6b5d23051b04617c",
+        "cbed7bac2626a7d0"
+      ],
+      "latency_ms": 422.8,
+      "status": "ok"
+    },
+    {
+      "id": "R002",
+      "target": "d1d2ba19bdbe6371",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "ca10a86c70d477aa",
+        "e349ac1d90ab7157",
+        "eae179ca7fd73862",
+        "bae1eef89c9b98af",
+        "5cc11efbb52ba42c"
+      ],
+      "latency_ms": 168.1,
+      "status": "ok"
+    },
+    {
+      "id": "R003",
+      "target": "4032d9435f3cb361",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.2,
+      "ndcg_at_k": 0.38685280723454163,
+      "top_ids": [
+        "8e0c00561b6f2035",
+        "9e8951481e04eba0",
+        "ff088d1bbc303631",
+        "b00beeb97bc6f9e0",
+        "4032d9435f3cb361"
+      ],
+      "latency_ms": 179.2,
+      "status": "ok"
+    },
+    {
+      "id": "R004",
+      "target": "0d024aa1f40e27c3",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "0d024aa1f40e27c3",
+        "50f7c30e15a00c6d",
+        "b705302b5b9179c4",
+        "289803fbc9d03036",
+        "c8483db7a21d7da5"
+      ],
+      "latency_ms": 159.8,
+      "status": "ok"
+    },
+    {
+      "id": "R005",
+      "target": "12d616be1234e606",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "12d616be1234e606",
+        "0db2d13bdb283ac5",
+        "e6ad9a8dd4641243",
+        "0f5fe6567bf638fc",
+        "000e1cddab74cdb5"
+      ],
+      "latency_ms": 152.9,
+      "status": "ok"
+    },
+    {
+      "id": "R006",
+      "target": "3bbeb3ff4ae74a7d",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "3bbeb3ff4ae74a7d",
+        "23c72fc054a3246d",
+        "0f837bebb05c9e73",
+        "d57d92a0435dd830",
+        "106dafdd2dece31b"
+      ],
+      "latency_ms": 184.7,
+      "status": "ok"
+    },
+    {
+      "id": "R007",
+      "target": "b0d5b2e2e02131ec",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "b0d5b2e2e02131ec",
+        "b8fb311b90cdb119",
+        "96361cd74bde2db6",
+        "ef93dafbdb785b6a",
+        "32ac67ced7499c7f"
+      ],
+      "latency_ms": 202.0,
+      "status": "ok"
+    },
+    {
+      "id": "R008",
+      "target": "9d501752cb41f952",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "9d501752cb41f952",
+        "7182e4abf57917ca",
+        "b2d0a31c21535843",
+        "a852d6aa12d5d66b",
+        "06d149fa0ba412ce"
+      ],
+      "latency_ms": 172.6,
+      "status": "ok"
+    },
+    {
+      "id": "R009",
+      "target": "dc4c10f0c42cedb6",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "07eab55777c8a3f4",
+        "c8ec6d090c9dcd81",
+        "27b5843c58dab780",
+        "59a861b18049a681",
+        "db5bbb5b3bf7706e"
+      ],
+      "latency_ms": 174.8,
+      "status": "ok"
+    },
+    {
+      "id": "R010",
+      "target": "7acc0bf2489ce298",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "7acc0bf2489ce298",
+        "334f7b1192c5949a",
+        "968f08e339f356ec",
+        "0e142c45ddc502ce",
+        "fb709c7a98ac093d"
+      ],
+      "latency_ms": 178.5,
+      "status": "ok"
+    },
+    {
+      "id": "R011",
+      "target": "1b5eb97228ba1750",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "8f7ab170759cb1d9",
+        "cedce3b964cd70d1",
+        "b0eff091608dec88",
+        "24beed17573cb528",
+        "09fd86e7fcf356d3"
+      ],
+      "latency_ms": 158.8,
+      "status": "ok"
+    },
+    {
+      "id": "R012",
+      "target": "295e1896259fb93d",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "295e1896259fb93d",
+        "7e82ce1cde437444",
+        "8699e76b1f06fcd3",
+        "ab48599e55bd5ac5",
+        "365294203f379874"
+      ],
+      "latency_ms": 176.6,
+      "status": "ok"
+    },
+    {
+      "id": "R013",
+      "target": "57a055a1e7fd3ecb",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "7ae9ab08e864b102",
+        "8a350219aa9b6386",
+        "e9666cdcf5970767",
+        "836ee3b9ee9bef1f",
+        "386917f016c94bb1"
+      ],
+      "latency_ms": 172.4,
+      "status": "ok"
+    },
+    {
+      "id": "R014",
+      "target": "f9d8b78a489954bb",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "f9d8b78a489954bb",
+        "f782c09aecf0c05f",
+        "d3c873d501dfc85f",
+        "32b95cfc18002e3b",
+        "4208cadd6d879301"
+      ],
+      "latency_ms": 173.7,
+      "status": "ok"
+    },
+    {
+      "id": "R015",
+      "target": "9b6e32c27e97991b",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.14285714285714285,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "5832bc85cd04f56f",
+        "2f1e985b1a5dbd04",
+        "4c994d397024343b",
+        "f50542d14d56ca24",
+        "c6b4c4639100dcde"
+      ],
+      "latency_ms": 172.7,
+      "status": "ok"
+    },
+    {
+      "id": "R016",
+      "target": "e7a37b7da66fdda7",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "ndcg_at_k": 0.5,
+      "top_ids": [
+        "f9e9d9c420206523",
+        "d5db0f63e8fd44f0",
+        "e7a37b7da66fdda7",
+        "a189eb003cb6d8d5",
+        "10090a031c2d2761"
+      ],
+      "latency_ms": 176.4,
+      "status": "ok"
+    },
+    {
+      "id": "R017",
+      "target": "26917a65f50c0d91",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "ndcg_at_k": 0.5,
+      "top_ids": [
+        "6e07928b8627acb4",
+        "07eab55777c8a3f4",
+        "26917a65f50c0d91",
+        "0230f8a25de59d78",
+        "0e64950464f263b1"
+      ],
+      "latency_ms": 143.4,
+      "status": "ok"
+    },
+    {
+      "id": "R018",
+      "target": "d62ff0b95e7da484",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "ndcg_at_k": 0.5,
+      "top_ids": [
+        "0d024aa1f40e27c3",
+        "8ccb02352bbef490",
+        "d62ff0b95e7da484",
+        "c65f6d4cbe0b4001",
+        "e10c89fe40b574dd"
+      ],
+      "latency_ms": 157.3,
+      "status": "ok"
+    },
+    {
+      "id": "R019",
+      "target": "395ebc5ca051ee08",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "395ebc5ca051ee08",
+        "586dc55bc19dd602",
+        "766a41f69a9d6623",
+        "dbf9948b859f1e8b",
+        "50bc7ab9bde3da9c"
+      ],
+      "latency_ms": 201.1,
+      "status": "ok"
+    },
+    {
+      "id": "R020",
+      "target": "6d7b66843238851b",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "e008c98cbe350a94",
+        "766a41f69a9d6623",
+        "1a989d9194898b95",
+        "586dc55bc19dd602",
+        "3a59cdb03a94bcbd"
+      ],
+      "latency_ms": 174.1,
+      "status": "ok"
+    },
+    {
+      "id": "R021",
+      "target": "04e1f92774a8152c",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "04e1f92774a8152c",
+        "2431e1438ee535a1",
+        "00bb06878740ce09",
+        "bd83b0606064e51c",
+        "e1aa43193dab0e93"
+      ],
+      "latency_ms": 179.2,
+      "status": "ok"
+    },
+    {
+      "id": "R022",
+      "target": "86cced085946a44c",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_k": 1.0,
+      "top_ids": [
+        "86cced085946a44c",
+        "9bfd877d4ec2dff4",
+        "87c27c26d3a4c19f",
+        "c8f10268799760c9",
+        "dedcfc0187f604a6"
+      ],
+      "latency_ms": 179.9,
+      "status": "ok"
+    },
+    {
+      "id": "R023",
+      "target": "237aeebb136f6990",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "938a1ffb4e391f30",
+        "bd1a004cec8c2eaa",
+        "94853092a91c956c",
+        "72ae6f7f9f519f71",
+        "0d3edc7b50416839"
+      ],
+      "latency_ms": 208.0,
+      "status": "ok"
+    },
+    {
+      "id": "R024",
+      "target": "b2a3444b41efe2dc",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "07d54466d2f01c7c",
+        "b77770555db8c132",
+        "1798eced977fee25",
+        "1ff6180c48dd8df2",
+        "8a77e2eddb20cb7c"
+      ],
+      "latency_ms": 190.6,
+      "status": "ok"
+    },
+    {
+      "id": "R025",
+      "target": "45bec6c818120f20",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "ndcg_at_k": 0.5,
+      "top_ids": [
+        "13713a631b080e9c",
+        "e413bd81dbf54e90",
+        "45bec6c818120f20",
+        "6fd466a03d1c8abd",
+        "51a035302314dffd"
+      ],
+      "latency_ms": 174.4,
+      "status": "ok"
+    },
+    {
+      "id": "R026",
+      "target": "6a56a343da32063a",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "ndcg_at_k": 0.6309297535714575,
+      "top_ids": [
+        "71579a81011ca69c",
+        "6a56a343da32063a",
+        "cd91222f3ec16f94",
+        "62878075c1d8d3d8",
+        "3a3f37a2080c0359"
+      ],
+      "latency_ms": 163.8,
+      "status": "ok"
+    },
+    {
+      "id": "R027",
+      "target": "9e894258f41f2b88",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "ndcg_at_k": 0.6309297535714575,
+      "top_ids": [
+        "399f24ce726c5b02",
+        "9e894258f41f2b88",
+        "0f837bebb05c9e73",
+        "833c46958ff1e8c7",
+        "12934e5978b0f535"
+      ],
+      "latency_ms": 234.0,
+      "status": "ok"
+    },
+    {
+      "id": "R028",
+      "target": "2c10f5fffc802e3b",
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_k": 0.0,
+      "top_ids": [
+        "45f401e2b01d0706",
+        "57257ee2b03d2ac8",
+        "644076f7037a8987",
+        "cf8993037aebff42",
+        "59a861b18049a681"
+      ],
+      "latency_ms": 202.3,
+      "status": "ok"
+    },
+    {
+      "id": "R029",
+      "target": "2c265fe91b4911ee",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "ndcg_at_k": 0.6309297535714575,
+      "top_ids": [
+        "b9239f552a316dc2",
+        "2c265fe91b4911ee",
+        "eab67ca0aae2785b",
+        "af84b8a4413f23a5",
+        "0bdffd79db35003a"
+      ],
+      "latency_ms": 177.3,
+      "status": "ok"
+    },
+    {
+      "id": "R030",
+      "target": "1e08ca6a6d71735c",
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "ndcg_at_k": 0.5,
+      "top_ids": [
+        "9972da7a3268bbb0",
+        "deebf7da93bbc706",
+        "1e08ca6a6d71735c",
+        "a10f7c3cd086a5f4",
+        "37b03a65a0b4c931"
+      ],
+      "latency_ms": 174.7,
+      "status": "ok"
+    }
+  ],
+  "property": [
+    {
+      "id": "P001",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 196.2,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P002",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 151.5,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P003",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 148.0,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P004",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 157.0,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P005",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 144.8,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P006",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 0.8571428571428571,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 165.9,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P007",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 145.0,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P008",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 0.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 160.9,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P009",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 144.0,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P010",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 163.9,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P011",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 157.2,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P012",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 160.1,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P013",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 0.7142857142857143,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 143.6,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P014",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 1.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 141.9,
+      "status": "ok",
+      "fallback_used": false
+    },
+    {
+      "id": "P015",
+      "allergen_leak": 0.0,
+      "dietary_compliance": 0.0,
+      "time_compliance": 1.0,
+      "equipment_compliance": 1.0,
+      "returned": 7,
+      "latency_ms": 132.4,
+      "status": "ok",
+      "fallback_used": false
+    }
+  ]
+}

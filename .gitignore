@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual envs / uv
+.venv/
+venv/
+.python-version
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Data artefacts (keep structure, ignore content)
+data/recipes_raw/*
+!data/recipes_raw/.gitkeep
+data/recipes_indexed/*
+!data/recipes_indexed/.gitkeep
+
+# Qdrant / Langfuse local volumes
+qdrant_storage/
+langfuse_data/
+
+# Jupyter
+.ipynb_checkpoints/
+notebooks/.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+*.swp
